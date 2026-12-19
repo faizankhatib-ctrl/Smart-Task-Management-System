@@ -3769,3 +3769,16 @@ button {
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   text-align: right;
 }
+
+
+.landing-footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text-secondary);
+  transition: color var(--transition-fast);
+}
+
+.landing-footer-link:hover {
+  color: var(--accent-mint);
+}

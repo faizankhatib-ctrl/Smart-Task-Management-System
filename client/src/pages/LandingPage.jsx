@@ -6,6 +6,7 @@ import {
   CalendarDays,
   Columns3,
   Command,
+  Github,
   Pause,
   Play,
   RotateCcw,
@@ -573,9 +574,15 @@ function LandingPage() {
 
       <footer className="landing-footer">
         <div className="landing-container landing-footer-inner">
-          <span>
-            TaskFlow &copy; 2026 &mdash; Smart Task Management System
-          </span>
+          <a
+            href="https://github.com/faizankhatib-ctrl/Smart-Task-Management-System"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="landing-footer-link"
+          >
+            <Github size={15} />
+            <span>github.com/faizankhatib-ctrl/Smart-Task-Management-System</span>
+          </a>
           <span className="font-mono">MERN Stack &bull; Obsidian Bento</span>
         </div>
       </footer>
