@@ -16,6 +16,51 @@ const formatTimer = (totalSeconds) => {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 };
 
+/**
+ * Plays a gentle two-note completion chime using the Web Audio API.
+ */
+const playCompletionChime = () => {
+  try {
+    const AudioCtx =
+      window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    const ctx = new AudioCtx();
+    const notes = [
+      { freq: 523.25, delay: 0 },
+      { freq: 659.25, delay: 0.16 },
+    ];
+
+    for (const { freq, delay } of notes) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+
+      gain.gain.setValueAtTime(0.001, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(
+        0.12,
+        ctx.currentTime + delay + 0.03
+      );
+      gain.gain.exponentialRampToValueAtTime(
+        0.0001,
+        ctx.currentTime + delay + 0.55
+      );
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + 0.6);
+    }
+
+    setTimeout(() => {
+      ctx.close?.().catch(() => {});
+    }, 1000);
+  } catch {
+    // Ignore audio context restrictions cleanly
+  }
+};
+
 function FocusTimer({ task, onClose, onTaskCompleted }) {
   const toast = useToast();
   const [selectedPreset, setSelectedPreset] = useState(PRESETS[0].seconds);
@@ -38,6 +83,7 @@ function FocusTimer({ task, onClose, onTaskCompleted }) {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
           setRunning(false);
+          playCompletionChime();
           toast.success(`Focus timer finished for "${task.title}"`);
           return 0;
         }

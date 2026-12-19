@@ -1,4 +1,5 @@
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import {
   registerUser,
   loginUser,
@@ -10,6 +11,20 @@ import { protect } from '../middleware/authMiddleware.js';
 import { validateBody } from '../middleware/validateMiddleware.js';
 
 const router = express.Router();
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 15,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).json({
+      success: false,
+      message:
+        'Too many authentication attempts from this IP. Please try again in 15 minutes.',
+    });
+  },
+});
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -85,9 +100,14 @@ const resetPasswordValidation = validateBody({
 });
 
 router.post('/register', registerValidation, registerUser);
-router.post('/login', loginValidation, loginUser);
+router.post('/login', authLimiter, loginValidation, loginUser);
 router.get('/me', protect, getMe);
-router.post('/forgot-password', forgotPasswordValidation, forgotPassword);
+router.post(
+  '/forgot-password',
+  authLimiter,
+  forgotPasswordValidation,
+  forgotPassword
+);
 router.post('/reset-password', resetPasswordValidation, resetPassword);
 
 export default router;

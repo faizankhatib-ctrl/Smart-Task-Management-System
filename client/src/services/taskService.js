@@ -15,17 +15,26 @@ export const fetchTaskById = async (id) => {
   return data;
 };
 
+const notifyTaskMutation = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('taskflow:alerts-refresh'));
+  }
+};
+
 export const createTask = async (taskData) => {
   const { data } = await api.post('/tasks', taskData);
+  notifyTaskMutation();
   return data;
 };
 
 export const updateTask = async (id, taskData) => {
   const { data } = await api.put(`/tasks/${id}`, taskData);
+  notifyTaskMutation();
   return data;
 };
 
 export const deleteTask = async (id) => {
   const { data } = await api.delete(`/tasks/${id}`);
+  notifyTaskMutation();
   return data;
 };
