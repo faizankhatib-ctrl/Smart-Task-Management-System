@@ -1,5 +1,13 @@
 # TaskFlow – Smart Task Management System
 
+## Live Deployment Links
+
+* **Live App (Frontend — Vercel):** https://smart-task-management-system-omega.vercel.app/
+* **Live API (Backend — Render):** https://smart-task-management-system-la45.onrender.com
+* **API Health Check:** https://smart-task-management-system-la45.onrender.com/api/health
+
+> **Note:** The backend is hosted on Render's free tier, so the first API request after 15 minutes of inactivity may take ~30–40 seconds to wake up.
+
 ## 1. Project Name & Description
 
 **TaskFlow – Smart Task Management System** is a full-stack MERN productivity SaaS web application built with modern JavaScript (ES6+ / ESM) and an **Obsidian Bento** dark interface.
