@@ -30,5 +30,9 @@ Thumbs.db
 *.swp
 *.swo
 
-# Test coverage
+# Test coverage & Playwright artifacts
 coverage/
+playwright-report/
+test-results/
+client/playwright-report/
+client/test-results/
