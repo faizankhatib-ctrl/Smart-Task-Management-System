@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Zap } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, Zap } from 'lucide-react';
 import { Button, Input, Spinner } from '../components/common';
 import AuthBrandPane from '../components/layout/AuthBrandPane';
 import { useAuth } from '../context/AuthContext';
@@ -117,6 +117,10 @@ function RegisterPage() {
       <section className="auth-form-pane">
         <div className="auth-card">
           <div style={{ marginBottom: '1.25rem' }}>
+            <Link to="/" className="auth-back-link">
+              <ArrowLeft size={15} />
+              <span>Back to Home</span>
+            </Link>
             <Link to="/" className="brand-logo" style={{ marginBottom: '1.25rem' }}>
               <span className="brand-icon">
                 <Zap size={16} />
