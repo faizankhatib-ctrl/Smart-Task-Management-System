@@ -3,6 +3,22 @@ import mongoose from 'mongoose';
 const TASK_PRIORITIES = ['Low', 'Medium', 'High'];
 const TASK_STATUSES = ['Pending', 'In Progress', 'Completed'];
 
+const subtaskSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: [true, 'Subtask title is required'],
+      trim: true,
+      maxlength: [120, 'Subtask title must be at most 120 characters'],
+    },
+    completed: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  { _id: true }
+);
+
 const taskSchema = new mongoose.Schema(
   {
     user: {
@@ -43,6 +59,10 @@ const taskSchema = new mongoose.Schema(
     dueDate: {
       type: Date,
       default: null,
+    },
+    subtasks: {
+      type: [subtaskSchema],
+      default: [],
     },
   },
   {

@@ -1,4 +1,5 @@
-import { AlertCircle } from 'lucide-react';
+import { useState } from 'react';
+import { AlertCircle, Check, Plus, X } from 'lucide-react';
 import { Button, Input, Select } from '../common';
 import {
   TASK_PRIORITIES,
@@ -18,6 +19,12 @@ export const buildInitialTaskForm = (task = null) => ({
   priority: task?.priority || 'Medium',
   status: task?.status || 'Pending',
   dueDate: toDateInputValue(task?.dueDate),
+  subtasks: Array.isArray(task?.subtasks)
+    ? task.subtasks.map((s) => ({
+        title: s.title || '',
+        completed: Boolean(s.completed),
+      }))
+    : [],
 });
 
 export const validateTaskForm = (formData) => {
@@ -53,6 +60,9 @@ export const buildTaskPayload = (formData) => ({
   priority: formData.priority,
   status: formData.status,
   dueDate: formData.dueDate || null,
+  subtasks: (formData.subtasks || [])
+    .map((s) => ({ title: s.title.trim(), completed: Boolean(s.completed) }))
+    .filter((s) => s.title.length > 0),
 });
 
 function TaskFormFields({
@@ -65,6 +75,35 @@ function TaskFormFields({
   onSubmit,
   onCancel,
 }) {
+  const [newSubtaskTitle, setNewSubtaskTitle] = useState('');
+  const subtasks = formData.subtasks || [];
+
+  const handleAddSubtask = () => {
+    const trimmed = newSubtaskTitle.trim();
+    if (!trimmed) return;
+    onChangeField('subtasks', [
+      ...subtasks,
+      { title: trimmed.slice(0, 120), completed: false },
+    ]);
+    setNewSubtaskTitle('');
+  };
+
+  const handleToggleSubtask = (idx) => {
+    onChangeField(
+      'subtasks',
+      subtasks.map((item, i) =>
+        i === idx ? { ...item, completed: !item.completed } : item
+      )
+    );
+  };
+
+  const handleRemoveSubtask = (idx) => {
+    onChangeField(
+      'subtasks',
+      subtasks.filter((_, i) => i !== idx)
+    );
+  };
+
   return (
     <form onSubmit={onSubmit} noValidate>
       {serverError && (
@@ -88,7 +127,7 @@ function TaskFormFields({
         as="textarea"
         label="Description"
         name="description"
-        rows={4}
+        rows={3}
         placeholder="Add context, acceptance criteria, or notes..."
         value={formData.description}
         onChange={(e) => onChangeField('description', e.target.value)}
@@ -138,6 +177,88 @@ function TaskFormFields({
           onChange={(e) => onChangeField('dueDate', e.target.value)}
           error={fieldErrors.dueDate}
         />
+      </div>
+
+      {/* Subtasks / Checklist Builder */}
+      <div className="form-group">
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <span className="form-label">Subtasks / Checklist</span>
+          {subtasks.length > 0 && (
+            <span className="kbd-badge font-mono">
+              {subtasks.filter((s) => s.completed).length}/{subtasks.length}
+            </span>
+          )}
+        </div>
+
+        <div className="subtask-add-row">
+          <input
+            type="text"
+            className="form-control"
+            placeholder="Add a checklist step and press Add..."
+            value={newSubtaskTitle}
+            maxLength={120}
+            onChange={(e) => setNewSubtaskTitle(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleAddSubtask();
+              }
+            }}
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            onClick={handleAddSubtask}
+          >
+            <Plus size={15} />
+            <span>Add</span>
+          </Button>
+        </div>
+
+        {subtasks.length > 0 && (
+          <div className="subtask-form-list">
+            {subtasks.map((item, idx) => (
+              <div key={`${idx}-${item.title}`} className="subtask-form-item">
+                <button
+                  type="button"
+                  className={`dash-check-btn ${
+                    item.completed ? 'checked' : ''
+                  }`}
+                  onClick={() => handleToggleSubtask(idx)}
+                  aria-label={
+                    item.completed
+                      ? `Uncheck ${item.title}`
+                      : `Check ${item.title}`
+                  }
+                >
+                  {item.completed && <Check size={12} strokeWidth={3} />}
+                </button>
+                <span
+                  className={`subtask-form-text ${
+                    item.completed ? 'is-done' : ''
+                  }`}
+                >
+                  {item.title}
+                </span>
+                <button
+                  type="button"
+                  className="icon-btn icon-btn-danger"
+                  onClick={() => handleRemoveSubtask(idx)}
+                  aria-label={`Remove ${item.title}`}
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div

@@ -1,8 +1,16 @@
 import crypto from 'node:crypto';
 import User from '../models/User.js';
+import Task from '../models/Task.js';
 import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import generateToken from '../utils/generateToken.js';
+
+const offsetUTCDate = (daysOffset) => {
+  const d = new Date();
+  d.setUTCHours(12, 0, 0, 0);
+  d.setUTCDate(d.getUTCDate() + daysOffset);
+  return d;
+};
 
 /**
  * @desc    Register a new user account
@@ -149,4 +157,120 @@ const resetPassword = asyncHandler(async (req, res) => {
   });
 });
 
-export { registerUser, loginUser, getMe, forgotPassword, resetPassword };
+/**
+ * @desc    1-Click Instant Recruiter Demo Login (seeds 6 realistic tasks if empty)
+ * @route   POST /api/auth/demo-login
+ * @access  Public
+ */
+const demoLogin = asyncHandler(async (_req, res) => {
+  const demoEmail = 'demo@taskflow.app';
+  let user = await User.findOne({ email: demoEmail });
+
+  if (!user) {
+    user = await User.create({
+      name: 'Alex Rivera (Demo)',
+      email: demoEmail,
+      password: crypto.randomBytes(16).toString('hex'),
+    });
+  }
+
+  const existingTaskCount = await Task.countDocuments({ user: user._id });
+  if (existingTaskCount === 0) {
+    await Task.insertMany([
+      {
+        user: user._id,
+        title: 'Finalize Q4 Product Roadmap',
+        description:
+          'Align engineering milestones, API rate limits, and release checklist for stakeholders.',
+        priority: 'High',
+        status: 'In Progress',
+        dueDate: offsetUTCDate(1),
+        subtasks: [
+          { title: 'Audit MongoDB compound indexes', completed: true },
+          { title: 'Verify JWT auth & rate limiter', completed: true },
+          { title: 'Sign off QA regression checklist', completed: false },
+        ],
+      },
+      {
+        user: user._id,
+        title: 'Prepare Client Architecture Deck',
+        description:
+          'Highlight MVC backend structure, bcrypt security, and real-time analytics pipeline.',
+        priority: 'High',
+        status: 'Pending',
+        dueDate: offsetUTCDate(-1),
+        subtasks: [
+          { title: 'Export CSV sprint summary', completed: true },
+          { title: 'Capture desktop & mobile screenshots', completed: false },
+        ],
+      },
+      {
+        user: user._id,
+        title: 'Review API Error Handling & Validation',
+        description:
+          'Ensure CastError, ValidationError, and 409 duplicate key responses stay uniform.',
+        priority: 'Medium',
+        status: 'In Progress',
+        dueDate: offsetUTCDate(2),
+        subtasks: [
+          { title: 'Test invalid ObjectId handling', completed: true },
+          { title: 'Verify 429 rate-limit JSON payload', completed: false },
+        ],
+      },
+      {
+        user: user._id,
+        title: 'Ship Obsidian Bento Design System',
+        description:
+          'Standardize Electric Mint, Amber, and Coral tokens across Kanban, Calendar, and Charts.',
+        priority: 'Medium',
+        status: 'Completed',
+        dueDate: offsetUTCDate(-2),
+        subtasks: [
+          { title: 'Configure dark scrollbars & modals', completed: true },
+          { title: 'Verify mobile drawer breakpoints', completed: true },
+        ],
+      },
+      {
+        user: user._id,
+        title: 'Schedule Weekly Sprint Retrospective',
+        description:
+          'Review completed tasks and plan upcoming deliverables for next week.',
+        priority: 'Low',
+        status: 'Pending',
+        dueDate: offsetUTCDate(4),
+      },
+      {
+        user: user._id,
+        title: 'Publish Postman v2.1 Test Collection',
+        description:
+          'Document Health, Auth, Tasks CRUD, Analytics, Profile, and Negative test assertions.',
+        priority: 'Low',
+        status: 'Completed',
+        dueDate: offsetUTCDate(-3),
+      },
+    ]);
+  }
+
+  const token = generateToken(user._id);
+
+  res.status(200).json({
+    success: true,
+    token,
+    user: {
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      avatar: user.avatar || '',
+      createdAt: user.createdAt,
+    },
+  });
+});
+
+export {
+  registerUser,
+  loginUser,
+  getMe,
+  forgotPassword,
+  resetPassword,
+  demoLogin,
+};

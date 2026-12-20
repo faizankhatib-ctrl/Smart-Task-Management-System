@@ -53,8 +53,18 @@ app.use(errorHandler);
 
 const startServer = async () => {
   await connectDB();
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`TaskFlow server running on http://localhost:${PORT}`);
+  });
+
+  server.on('error', (error) => {
+    if (error.code === 'EADDRINUSE') {
+      console.error(
+        `Port ${PORT} is already in use. Stop the existing server or change PORT in server/.env.`
+      );
+      process.exit(1);
+    }
+    throw error;
   });
 };
 

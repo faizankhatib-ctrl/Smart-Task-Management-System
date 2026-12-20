@@ -13,3 +13,8 @@ export const resetPassword = async ({ email, code, newPassword }) => {
   });
   return data;
 };
+
+export const demoLoginRequest = async () => {
+  const { data } = await api.post('/auth/demo-login');
+  return data;
+};

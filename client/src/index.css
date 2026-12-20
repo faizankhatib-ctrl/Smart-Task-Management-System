@@ -3782,3 +3782,78 @@ button {
 .landing-footer-link:hover {
   color: var(--accent-mint);
 }
+
+
+/* ==========================================================================
+   Subtasks Checklist Builder & Kanban Progress Bar
+   ========================================================================== */
+.subtask-add-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.subtask-add-row .form-control {
+  flex: 1;
+}
+
+.subtask-form-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+  max-height: 170px;
+  overflow-y: auto;
+}
+
+.subtask-form-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.65rem;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+}
+
+.subtask-form-text {
+  flex: 1;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  min-width: 0;
+  word-break: break-word;
+}
+
+.subtask-form-text.is-done {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.task-subtask-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.task-subtask-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--accent-mint);
+}
+
+.subtask-progress-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.subtask-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent-mint);
+  transition: width 0.25s ease;
+}

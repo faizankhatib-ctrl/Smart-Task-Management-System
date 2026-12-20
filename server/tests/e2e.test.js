@@ -171,9 +171,14 @@ const run = async () => {
           priority: 'High',
           status: 'Pending',
           dueDate: '2026-12-25',
+          subtasks: [
+            { title: 'Step 1', completed: false },
+            { title: 'Step 2', completed: true },
+          ],
         },
       });
       assert.equal(created.status, 201);
+      assert.equal(created.data.task.subtasks.length, 2);
       taskId = created.data.task._id;
 
       const list = await requestJson(
@@ -186,11 +191,19 @@ const run = async () => {
       const updated = await requestJson(`/tasks/${taskId}`, {
         method: 'PUT',
         token: tokenA,
-        body: { status: 'Completed', priority: 'Medium' },
+        body: {
+          status: 'Completed',
+          priority: 'Medium',
+          subtasks: [
+            { title: 'Step 1', completed: true },
+            { title: 'Step 2', completed: true },
+          ],
+        },
       });
       assert.equal(updated.status, 200);
       assert.equal(updated.data.task.status, 'Completed');
       assert.equal(updated.data.task.priority, 'Medium');
+      assert.equal(updated.data.task.subtasks.every((s) => s.completed), true);
 
       const badId = await requestJson('/tasks/not-a-valid-objectid', {
         token: tokenA,
@@ -274,6 +287,20 @@ const run = async () => {
 
       const afterDel = await requestJson(`/tasks/${taskId}`, { token: tokenA });
       assert.equal(afterDel.status, 404);
+    });
+
+    // 10. Instant Demo Login (Recruiter Demo with seeded tasks)
+    await record('POST /api/auth/demo-login issues JWT and seeds realistic tasks', async () => {
+      const demoRes = await requestJson('/auth/demo-login', { method: 'POST' });
+      assert.equal(demoRes.status, 200);
+      assert.ok(demoRes.data.token);
+      assert.equal(demoRes.data.user.email, 'demo@taskflow.app');
+
+      const demoTasks = await requestJson('/tasks', {
+        token: demoRes.data.token,
+      });
+      assert.equal(demoTasks.status, 200);
+      assert.ok(demoTasks.data.tasks.length >= 6);
     });
 
     console.log('\nALL_E2E_BACKEND_TESTS_PASSED');

@@ -4,6 +4,23 @@ import asyncHandler from '../utils/asyncHandler.js';
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const sanitizeSubtasks = (rawSubtasks) => {
+  if (rawSubtasks === undefined) return undefined;
+  if (!Array.isArray(rawSubtasks)) {
+    throw new ApiError(400, 'Subtasks must be an array');
+  }
+  return rawSubtasks
+    .map((item) => ({
+      title: typeof item?.title === 'string' ? item.title.trim() : '',
+      completed: Boolean(item?.completed),
+    }))
+    .filter((item) => item.title.length > 0)
+    .map((item) => ({
+      title: item.title.slice(0, 120),
+      completed: item.completed,
+    }));
+};
+
 const SORT_MAP = {
   '-createdAt': { createdAt: -1 },
   createdAt: { createdAt: 1 },
@@ -149,7 +166,7 @@ const getTaskById = asyncHandler(async (req, res) => {
  * @access  Private
  */
 const createTask = asyncHandler(async (req, res) => {
-  const { title, description, priority, status, dueDate } = req.body;
+  const { title, description, priority, status, dueDate, subtasks } = req.body;
 
   const task = await Task.create({
     user: req.user._id,
@@ -158,6 +175,7 @@ const createTask = asyncHandler(async (req, res) => {
     priority: priority || 'Medium',
     status: status || 'Pending',
     dueDate: dueDate ? new Date(dueDate) : null,
+    subtasks: sanitizeSubtasks(subtasks) || [],
   });
 
   res.status(201).json({
@@ -179,6 +197,7 @@ const updateTask = asyncHandler(async (req, res) => {
     'priority',
     'status',
     'dueDate',
+    'subtasks',
   ];
 
   for (const field of allowedFields) {
@@ -187,6 +206,8 @@ const updateTask = asyncHandler(async (req, res) => {
         updates[field] = String(req.body[field]).trim();
       } else if (field === 'dueDate') {
         updates.dueDate = req.body.dueDate ? new Date(req.body.dueDate) : null;
+      } else if (field === 'subtasks') {
+        updates.subtasks = sanitizeSubtasks(req.body.subtasks);
       } else {
         updates[field] = req.body[field];
       }

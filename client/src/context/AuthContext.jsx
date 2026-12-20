@@ -116,6 +116,12 @@ export function AuthProvider({ children }) {
     [persistSession]
   );
 
+  const demoLogin = useCallback(async () => {
+    const { data } = await api.post('/auth/demo-login');
+    persistSession(data.token, data.user);
+    return data;
+  }, [persistSession]);
+
   const value = useMemo(
     () => ({
       user,
@@ -124,10 +130,11 @@ export function AuthProvider({ children }) {
       isAuthenticated: Boolean(token && user),
       register,
       login,
+      demoLogin,
       logout,
       setUser,
     }),
-    [user, token, loading, register, login, logout, setUser]
+    [user, token, loading, register, login, demoLogin, logout, setUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

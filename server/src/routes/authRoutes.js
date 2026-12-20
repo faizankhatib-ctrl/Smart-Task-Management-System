@@ -1,11 +1,12 @@
 import express from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import {
   registerUser,
   loginUser,
   getMe,
   forgotPassword,
   resetPassword,
+  demoLogin,
 } from '../controllers/authController.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { validateBody } from '../middleware/validateMiddleware.js';
@@ -101,6 +102,7 @@ const resetPasswordValidation = validateBody({
 
 router.post('/register', registerValidation, registerUser);
 router.post('/login', authLimiter, loginValidation, loginUser);
+router.post('/demo-login', demoLogin);
 router.get('/me', protect, getMe);
 router.post(
   '/forgot-password',

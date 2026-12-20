@@ -380,6 +380,16 @@ function MyTasksPage() {
                   columnTasks.map((task) => {
                     const overdue = isTaskOverdue(task);
                     const isDragging = draggedTaskId === task._id;
+                    const subtasks = Array.isArray(task.subtasks)
+                      ? task.subtasks
+                      : [];
+                    const doneSubtasks = subtasks.filter(
+                      (s) => s.completed
+                    ).length;
+                    const subtaskPct =
+                      subtasks.length > 0
+                        ? Math.round((doneSubtasks / subtasks.length) * 100)
+                        : 0;
                     return (
                       <article
                         key={task._id}
@@ -404,6 +414,23 @@ function MyTasksPage() {
 
                         {task.description && (
                           <p className="task-card-desc">{task.description}</p>
+                        )}
+
+                        {subtasks.length > 0 && (
+                          <div className="task-subtask-bar">
+                            <div className="task-subtask-head font-mono">
+                              <span>
+                                &#10003; {doneSubtasks}/{subtasks.length}
+                              </span>
+                              <span>{subtaskPct}%</span>
+                            </div>
+                            <div className="subtask-progress-track">
+                              <div
+                                className="subtask-progress-fill"
+                                style={{ width: `${subtaskPct}%` }}
+                              />
+                            </div>
+                          </div>
                         )}
 
                         <div className="task-card-meta">
@@ -495,6 +522,21 @@ function MyTasksPage() {
                       {task.description && (
                         <div className="table-task-desc">{task.description}</div>
                       )}
+                      {Array.isArray(task.subtasks) &&
+                        task.subtasks.length > 0 && (
+                          <div
+                            className="font-mono"
+                            style={{
+                              fontSize: '0.72rem',
+                              color: 'var(--accent-mint)',
+                              marginTop: '0.2rem',
+                            }}
+                          >
+                            &#10003;{' '}
+                            {task.subtasks.filter((s) => s.completed).length}/
+                            {task.subtasks.length} subtasks
+                          </div>
+                        )}
                     </td>
                     <td>
                       <Badge label={task.priority} />

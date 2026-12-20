@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function LoginPage() {
-  const { login, isAuthenticated, loading: authLoading } = useAuth();
+  const { login, demoLogin, isAuthenticated, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = location.state?.from?.pathname || '/dashboard';
@@ -17,9 +17,31 @@ function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
 
   if (authLoading) {
-    return (
+    const handleDemoLogin = async () => {
+    setDemoLoading(true);
+    setServerError('');
+    try {
+      await demoLogin();
+      navigate('/dashboard', { replace: true });
+    } catch (error) {
+      if (!error.response) {
+        setServerError(
+          'Cannot reach the TaskFlow API server. Please ensure the backend is running on port 5000.'
+        );
+      } else {
+        setServerError(
+          error.response?.data?.message || 'Unable to launch demo workspace.'
+        );
+      }
+    } finally {
+      setDemoLoading(false);
+    }
+  };
+
+  return (
       <div className="spinner-fullscreen">
         <Spinner label="Checking session..." />
       </div>
@@ -81,6 +103,27 @@ function LoginPage() {
       }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleDemoLogin = async () => {
+    setDemoLoading(true);
+    setServerError('');
+    try {
+      await demoLogin();
+      navigate('/dashboard', { replace: true });
+    } catch (error) {
+      if (!error.response) {
+        setServerError(
+          'Cannot reach the TaskFlow API server. Please ensure the backend is running on port 5000.'
+        );
+      } else {
+        setServerError(
+          error.response?.data?.message || 'Unable to launch demo workspace.'
+        );
+      }
+    } finally {
+      setDemoLoading(false);
     }
   };
 
@@ -163,10 +206,28 @@ function LoginPage() {
               size="lg"
               fullWidth
               loading={submitting}
+              disabled={demoLoading}
               style={{ marginTop: '0.5rem' }}
             >
               <span>{submitting ? 'Signing in...' : 'Sign In'}</span>
               {!submitting && <ArrowRight size={17} />}
+            </Button>
+
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              fullWidth
+              loading={demoLoading}
+              disabled={submitting}
+              onClick={handleDemoLogin}
+              style={{ marginTop: '0.65rem' }}
+            >
+              <span>
+                {demoLoading
+                  ? 'Preparing demo workspace...'
+                  : '⚡ Instant Demo Workspace (No Sign-Up)'}
+              </span>
             </Button>
           </form>
 
