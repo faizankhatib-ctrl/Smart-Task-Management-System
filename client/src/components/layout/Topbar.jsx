@@ -2,24 +2,53 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
+  AtSign,
   Bell,
   Calendar,
+  Check,
+  CheckCheck,
   CheckCircle2,
   Clock,
   Menu,
+  MessageSquare,
+  Moon,
   Plus,
   Search,
+  Sun,
   Timer,
+  Trash2,
+  UserPlus,
 } from 'lucide-react';
 import { Badge, Button } from '../common';
+import { useTheme } from '../../context/ThemeContext';
+import { useSocket } from '../../context/SocketContext';
+import { useToast } from '../../context/ToastContext';
 import { fetchTasks } from '../../services/taskService';
-import { formatDueDate, toDateInputValue } from '../../utils/taskHelpers';
+import {
+  deleteNotification,
+  fetchNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from '../../services/notificationService';
+import {
+  formatDueDate,
+  formatRelativeTime,
+  toDateInputValue,
+} from '../../utils/taskHelpers';
 
 const addDaysKey = (days) => {
   const d = new Date();
   d.setUTCHours(12, 0, 0, 0);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
+};
+
+const TYPE_ICON = {
+  assignment: UserPlus,
+  mention: AtSign,
+  comment: MessageSquare,
+  deadline: Clock,
+  project: Calendar,
 };
 
 function Topbar({
@@ -30,33 +59,70 @@ function Topbar({
   focusActive,
 }) {
   const navigate = useNavigate();
+  const { isDark, toggleTheme } = useTheme();
+  const { socket } = useSocket();
+  const toast = useToast();
+
   const [bellOpen, setBellOpen] = useState(false);
+  const [notifTab, setNotifTab] = useState('alerts'); // 'alerts' | 'deadlines'
+  const [unreadOnly, setUnreadOnly] = useState(false);
+
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [tasks, setTasks] = useState([]);
   const [loadingAlerts, setLoadingAlerts] = useState(false);
   const bellRef = useRef(null);
 
-  const loadAlerts = useCallback(async () => {
+  const loadCenterData = useCallback(async () => {
     setLoadingAlerts(true);
     try {
-      const data = await fetchTasks({ limit: 100, sortBy: 'dueDate' });
-      setTasks(data.tasks || []);
-    } catch {
-      // Fail silently inside header badge so navigation stays unobtrusive
+      const [notifRes, taskRes] = await Promise.all([
+        fetchNotifications({ limit: 25 }).catch(() => ({
+          notifications: [],
+          unreadCount: 0,
+        })),
+        fetchTasks({ limit: 100, sortBy: 'dueDate' }).catch(() => ({
+          tasks: [],
+        })),
+      ]);
+      setNotifications(notifRes.notifications || []);
+      setUnreadCount(notifRes.unreadCount || 0);
+      setTasks(taskRes.tasks || []);
     } finally {
       setLoadingAlerts(false);
     }
   }, []);
 
   useEffect(() => {
-    loadAlerts();
-    const handleRefresh = () => loadAlerts();
+    loadCenterData();
+    const handleRefresh = () => loadCenterData();
     window.addEventListener('taskflow:task-updated', handleRefresh);
     window.addEventListener('taskflow:alerts-refresh', handleRefresh);
     return () => {
       window.removeEventListener('taskflow:task-updated', handleRefresh);
       window.removeEventListener('taskflow:alerts-refresh', handleRefresh);
     };
-  }, [loadAlerts]);
+  }, [loadCenterData]);
+
+  // Real-time Socket.io notifications
+  useEffect(() => {
+    if (!socket) return undefined;
+
+    const handleNewNotification = ({ notification }) => {
+      if (!notification) return;
+      setNotifications((prev) => {
+        if (prev.some((n) => n._id === notification._id)) return prev;
+        return [notification, ...prev];
+      });
+      setUnreadCount((c) => c + 1);
+      toast.success(notification.title);
+    };
+
+    socket.on('notification:new', handleNewNotification);
+    return () => {
+      socket.off('notification:new', handleNewNotification);
+    };
+  }, [socket, toast]);
 
   useEffect(() => {
     const handleOutside = (e) => {
@@ -101,11 +167,54 @@ function Topbar({
   }, [tasks]);
 
   const overdueCount = alertItems.filter((t) => t.urgency === 'overdue').length;
+  const totalBadgeCount = unreadCount + alertItems.length;
+
+  const displayedNotifications = useMemo(() => {
+    if (!unreadOnly) return notifications;
+    return notifications.filter((n) => !n.isRead);
+  }, [notifications, unreadOnly]);
 
   const handleToggleBell = () => {
     const next = !bellOpen;
     setBellOpen(next);
-    if (next) loadAlerts();
+    if (next) loadCenterData();
+  };
+
+  const handleOpenNotification = async (notif) => {
+    if (!notif.isRead) {
+      try {
+        const res = await markNotificationRead(notif._id);
+        setNotifications((prev) =>
+          prev.map((n) => (n._id === notif._id ? { ...n, isRead: true } : n))
+        );
+        setUnreadCount(res.unreadCount ?? Math.max(0, unreadCount - 1));
+      } catch {
+        // Ignore error on navigation
+      }
+    }
+    setBellOpen(false);
+    navigate(notif.link || '/tasks');
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      await markAllNotificationsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setUnreadCount(0);
+    } catch {
+      toast.error('Unable to mark notifications as read');
+    }
+  };
+
+  const handleDeleteNotification = async (e, id) => {
+    e.stopPropagation();
+    try {
+      const res = await deleteNotification(id);
+      setNotifications((prev) => prev.filter((n) => n._id !== id));
+      if (res.unreadCount !== undefined) setUnreadCount(res.unreadCount);
+    } catch {
+      toast.error('Unable to delete notification');
+    }
   };
 
   return (
@@ -120,7 +229,7 @@ function Topbar({
           <Menu size={20} />
         </button>
         <div className="topbar-breadcrumb">
-          <span className="topbar-crumb-root">TaskFlow</span>
+          <span className="topbar-crumb-root">TaskFlow 2.0</span>
           <span className="topbar-crumb-sep">/</span>
           <h1 className="topbar-title">{title}</h1>
         </div>
@@ -131,7 +240,7 @@ function Topbar({
           type="button"
           className="cmd-trigger-pill"
           onClick={onOpenCommand}
-          aria-label="Open command palette"
+          aria-label="Open global search and command palette"
         >
           <span className="cmd-trigger-left">
             <Search size={14} />
@@ -140,24 +249,26 @@ function Topbar({
           <span className="kbd-badge">Ctrl K</span>
         </button>
 
-        {/* Notification Bell Dropdown */}
+        {/* Notification Center Dropdown */}
         <div className="notif-wrap" ref={bellRef}>
           <button
             type="button"
             className={`ws-icon-btn ${bellOpen ? 'active' : ''}`}
             onClick={handleToggleBell}
-            title="Deadline notifications"
-            aria-label="Deadline notifications"
+            title="Notification center"
+            aria-label="Notification center"
             aria-expanded={bellOpen}
           >
             <Bell size={17} />
-            {alertItems.length > 0 && (
+            {totalBadgeCount > 0 && (
               <span
                 className={`notif-badge ${
-                  overdueCount > 0 ? 'notif-badge-coral' : 'notif-badge-amber'
+                  overdueCount > 0 || unreadCount > 0
+                    ? 'notif-badge-coral'
+                    : 'notif-badge-amber'
                 }`}
               >
-                {alertItems.length > 9 ? '9+' : alertItems.length}
+                {totalBadgeCount > 9 ? '9+' : totalBadgeCount}
               </span>
             )}
           </button>
@@ -166,19 +277,132 @@ function Topbar({
             <div className="notif-dropdown" role="menu">
               <div className="notif-header">
                 <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>
-                  Deadline Alerts
+                  Notification Center
                 </span>
-                <span className="kbd-badge font-mono">
-                  {alertItems.length} active
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  {unreadCount > 0 && notifTab === 'alerts' && (
+                    <button
+                      type="button"
+                      className="kbd-badge"
+                      onClick={handleMarkAllRead}
+                      title="Mark all as read"
+                    >
+                      <CheckCheck size={11} />
+                      <span>Read all</span>
+                    </button>
+                  )}
+                  <span className="kbd-badge font-mono">
+                    {unreadCount} new
+                  </span>
+                </div>
+              </div>
+
+              <div className="notif-tabs-bar">
+                <button
+                  type="button"
+                  className={`notif-tab-btn ${
+                    notifTab === 'alerts' ? 'active' : ''
+                  }`}
+                  onClick={() => setNotifTab('alerts')}
+                >
+                  Updates ({notifications.length})
+                </button>
+                <button
+                  type="button"
+                  className={`notif-tab-btn ${
+                    notifTab === 'deadlines' ? 'active' : ''
+                  }`}
+                  onClick={() => setNotifTab('deadlines')}
+                >
+                  Deadlines ({alertItems.length})
+                </button>
+                {notifTab === 'alerts' && (
+                  <button
+                    type="button"
+                    className={`notif-tab-btn ${unreadOnly ? 'active' : ''}`}
+                    style={{ marginLeft: 'auto' }}
+                    onClick={() => setUnreadOnly((v) => !v)}
+                  >
+                    Unread
+                  </button>
+                )}
               </div>
 
               <div className="notif-list">
-                {loadingAlerts && alertItems.length === 0 ? (
-                  <div className="notif-empty">Checking deadlines...</div>
+                {loadingAlerts &&
+                notifications.length === 0 &&
+                alertItems.length === 0 ? (
+                  <div className="notif-empty">Loading alerts...</div>
+                ) : notifTab === 'alerts' ? (
+                  displayedNotifications.length === 0 ? (
+                    <div className="notif-empty">
+                      <CheckCircle2 size={20} color="var(--accent-mint)" />
+                      <span>
+                        {unreadOnly
+                          ? 'No unread notifications.'
+                          : 'No workspace notifications yet.'}
+                      </span>
+                    </div>
+                  ) : (
+                    displayedNotifications.map((notif) => {
+                      const Icon = TYPE_ICON[notif.type] || Bell;
+                      return (
+                        <div
+                          key={notif._id}
+                          className={`notif-item ${
+                            notif.isRead ? '' : 'notif-item-unread'
+                          }`}
+                          onClick={() => handleOpenNotification(notif)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') handleOpenNotification(notif);
+                          }}
+                        >
+                          <span
+                            className="notif-item-icon"
+                            style={{
+                              color: 'var(--accent-mint)',
+                              background: 'var(--accent-mint-soft)',
+                            }}
+                          >
+                            <Icon size={14} />
+                          </span>
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div className="notif-item-title">{notif.title}</div>
+                            {notif.message && (
+                              <div
+                                style={{
+                                  fontSize: '0.75rem',
+                                  color: 'var(--text-secondary)',
+                                  whiteSpace: 'nowrap',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                }}
+                              >
+                                {notif.message}
+                              </div>
+                            )}
+                            <div className="notif-item-meta font-mono" style={{ color: 'var(--text-muted)' }}>
+                              {formatRelativeTime(notif.createdAt)}
+                              {!notif.isRead && ' • Unread'}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            onClick={(e) => handleDeleteNotification(e, notif._id)}
+                            aria-label="Dismiss notification"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      );
+                    })
+                  )
                 ) : alertItems.length === 0 ? (
                   <div className="notif-empty">
-                    <CheckCircle2 size={20} color="#00E5A3" />
+                    <CheckCircle2 size={20} color="var(--accent-mint)" />
                     <span>All caught up — no overdue or 48h due tasks.</span>
                   </div>
                 ) : (
@@ -197,10 +421,12 @@ function Topbar({
                         <span
                           className="notif-item-icon"
                           style={{
-                            color: isOverdue ? '#FB7185' : '#F59E0B',
+                            color: isOverdue
+                              ? 'var(--accent-coral)'
+                              : 'var(--accent-amber)',
                             background: isOverdue
-                              ? 'rgba(251, 113, 133, 0.14)'
-                              : 'rgba(245, 158, 11, 0.14)',
+                              ? 'var(--accent-coral-soft)'
+                              : 'var(--accent-amber-soft)',
                           }}
                         >
                           {isOverdue ? (
@@ -214,7 +440,9 @@ function Topbar({
                           <div
                             className="notif-item-meta font-mono"
                             style={{
-                              color: isOverdue ? '#FDA4AF' : '#FCD34D',
+                              color: isOverdue
+                                ? 'var(--accent-coral-text)'
+                                : 'var(--accent-amber-text)',
                             }}
                           >
                             <Calendar size={11} />
@@ -244,6 +472,16 @@ function Topbar({
             </div>
           )}
         </div>
+
+        <button
+          type="button"
+          className="ws-icon-btn"
+          onClick={toggleTheme}
+          title={`Switch to ${isDark ? 'light' : 'dark'} theme`}
+          aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`}
+        >
+          {isDark ? <Sun size={17} /> : <Moon size={17} />}
+        </button>
 
         <button
           type="button"

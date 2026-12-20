@@ -1,6 +1,7 @@
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
+import { serializeUser } from './authController.js';
 
 /**
  * @desc    Get authenticated user's profile
@@ -10,12 +11,12 @@ import asyncHandler from '../utils/asyncHandler.js';
 const getProfile = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,
-    user: req.user,
+    user: serializeUser(req.user),
   });
 });
 
 /**
- * @desc    Update authenticated user's name and email
+ * @desc    Update authenticated user's profile, avatar, and notification preferences
  * @route   PUT /api/users/profile
  * @access  Private
  */
@@ -41,6 +42,7 @@ const updateProfile = asyncHandler(async (req, res) => {
       throw new ApiError(409, 'Email is already in use');
     }
     user.email = nextEmail;
+    user.isEmailVerified = false;
   }
 
   user.name = nextName;
@@ -53,19 +55,30 @@ const updateProfile = asyncHandler(async (req, res) => {
     user.avatar = avatarVal;
   }
 
+  if (req.body.preferences && typeof req.body.preferences === 'object') {
+    const currentPrefs = user.preferences || {};
+    user.preferences = {
+      emailNotifications:
+        req.body.preferences.emailNotifications !== undefined
+          ? Boolean(req.body.preferences.emailNotifications)
+          : currentPrefs.emailNotifications ?? true,
+      deadlineReminders:
+        req.body.preferences.deadlineReminders !== undefined
+          ? Boolean(req.body.preferences.deadlineReminders)
+          : currentPrefs.deadlineReminders ?? true,
+      assignmentAlerts:
+        req.body.preferences.assignmentAlerts !== undefined
+          ? Boolean(req.body.preferences.assignmentAlerts)
+          : currentPrefs.assignmentAlerts ?? true,
+    };
+  }
+
   await user.save();
 
   res.status(200).json({
     success: true,
     message: 'Profile updated successfully',
-    user: {
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      avatar: user.avatar || '',
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-    },
+    user: serializeUser(user),
   });
 });
 

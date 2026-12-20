@@ -527,6 +527,185 @@
           }
         }
       ]
+    },
+    {
+      "name": "7. Projects & Custom Kanban",
+      "item": [
+        {
+          "name": "GET /api/projects",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/projects", "host": ["{{baseUrl}}"], "path": ["projects"] }
+          }
+        },
+        {
+          "name": "POST /api/projects",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"TaskFlow 2.0 Launch\",\n  \"description\": \"Multi-sprint SaaS release\",\n  \"status\": \"Active\",\n  \"priority\": \"High\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/projects", "host": ["{{baseUrl}}"], "path": ["projects"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Workspaces & RBAC Teams",
+      "item": [
+        {
+          "name": "GET /api/workspaces/current",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/workspaces/current", "host": ["{{baseUrl}}"], "path": ["workspaces", "current"] }
+          }
+        },
+        {
+          "name": "GET /api/workspaces/current/workload",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/workspaces/current/workload", "host": ["{{baseUrl}}"], "path": ["workspaces", "current", "workload"] }
+          }
+        },
+        {
+          "name": "POST /api/workspaces/current/invites",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"teammate@example.com\",\n  \"role\": \"Member\"\n}" },
+            "url": { "raw": "{{baseUrl}}/workspaces/current/invites", "host": ["{{baseUrl}}"], "path": ["workspaces", "current", "invites"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Notifications, Comments & Activity",
+      "item": [
+        {
+          "name": "GET /api/notifications",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/notifications", "host": ["{{baseUrl}}"], "path": ["notifications"] }
+          }
+        },
+        {
+          "name": "PATCH /api/notifications/read-all",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/notifications/read-all", "host": ["{{baseUrl}}"], "path": ["notifications", "read-all"] }
+          }
+        },
+        {
+          "name": "GET /api/comments?entityType=task&entityId={{taskId}}",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/comments?entityType=task&entityId={{taskId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["comments"],
+              "query": [
+                { "key": "entityType", "value": "task" },
+                { "key": "entityId", "value": "{{taskId}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/comments",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"entityType\": \"task\",\n  \"entityId\": \"{{taskId}}\",\n  \"content\": \"Reviewed API spec — looks great!\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/comments", "host": ["{{baseUrl}}"], "path": ["comments"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Time Tracking & Timesheets",
+      "item": [
+        {
+          "name": "GET /api/time",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/time", "host": ["{{baseUrl}}"], "path": ["time"] }
+          }
+        },
+        {
+          "name": "GET /api/time/active",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/time/active", "host": ["{{baseUrl}}"], "path": ["time", "active"] }
+          }
+        },
+        {
+          "name": "POST /api/time/start",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"taskId\": \"{{taskId}}\",\n  \"description\": \"Sprint focus\"\n}" },
+            "url": { "raw": "{{baseUrl}}/time/start", "host": ["{{baseUrl}}"], "path": ["time", "start"] }
+          }
+        },
+        {
+          "name": "POST /api/time/stop",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/time/stop", "host": ["{{baseUrl}}"], "path": ["time", "stop"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. AI Productivity Assistant",
+      "item": [
+        {
+          "name": "GET /api/ai/status",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/ai/status", "host": ["{{baseUrl}}"], "path": ["ai", "status"] }
+          }
+        },
+        {
+          "name": "POST /api/ai/nl-to-task",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"text\": \"Prepare Q3 API security audit by Friday high priority 4 hours\"\n}" },
+            "url": { "raw": "{{baseUrl}}/ai/nl-to-task", "host": ["{{baseUrl}}"], "path": ["ai", "nl-to-task"] }
+          }
+        }
+      ]
     }
   ]
 }

@@ -1,4 +1,4 @@
-# TaskFlow – Smart Task Management System
+# TaskFlow 2.0 – Smart Project Management & Team Collaboration SaaS Platform
 
 ## Live Deployment Links
 
@@ -10,40 +10,41 @@
 
 ## 1. Project Name & Description
 
-**TaskFlow – Smart Task Management System** is a full-stack MERN productivity SaaS web application built with modern JavaScript (ES6+ / ESM) and an **Obsidian Bento** dark interface.
+**TaskFlow 2.0** is a full-stack MERN SaaS project management, time-tracking, and team collaboration platform built with modern JavaScript (ES6+ / ESM) and dual **Obsidian Bento (Dark)** & **Commercial Slate (Light)** themes.
 
 ### Practical Problem Solved
-Students, developers, and individual contributors often juggle scattered to-do notes, missed deadlines, and bloated team tools. TaskFlow solves this by providing a fast, private, distraction-free personal workspace where users can capture tasks with clear priorities (`Low`, `Medium`, `High`), track execution across workflow states (`Pending`, `In Progress`, `Completed`), inspect monthly deadlines on a calendar, and monitor completion trends through real-time analytics—all isolated strictly to their authenticated account.
+Teams and builders frequently split work across disconnected task lists, project docs, time trackers, and spreadsheets. TaskFlow 2.0 unifies workspace RBAC teams, multi-column project Kanban boards, task dependencies, real-time Socket.io collaboration (`@mentions`, comments, persistent notifications), multi-view calendars, live timesheets, productivity reports (CSV + PDF), and an integration-ready server-side AI productivity assistant inside one cohesive platform.
 
 ---
 
 ## 2. Features & Functionality
 
-* **Authentication & Private Workspaces:**
-  * User registration and login with inline frontend validation and backend schema checks.
-  * Passwords hashed with `bcrypt` and never exposed in API responses (`select: false`).
-  * Stateless JWT (`jsonwebtoken`) authentication with persistent session restoration (`/api/auth/me`) and protected frontend routes.
-  * Strict backend data isolation—every task query and mutation scopes by `{ user: req.user._id }`.
-* **Task CRUD, Drag-and-Drop Kanban & List Views (`/tasks`, `/add-task`):**
-  * Create, read, edit, and delete tasks with title, description, priority, status, and due dates.
-  * Switch seamlessly between a **3-Column Drag-and-Drop Kanban Board** (`Pending` | `In Progress` | `Completed` with Mint drop-target highlights and optimistic updates) and a **Compact List Table** with inline status transitions and overdue Coral highlights.
-  * Debounced keyword search, priority/status filtering, sorting (`Newest`, `Oldest`, `Due Date`, `Priority`), and delete confirmation modals.
-* **Floating Focus Mode Pomodoro Timer:**
-  * Launch a floating bottom-right Pomodoro timer from any task card (`25m Focus`, `15m Sprint`, `5m Break`, Start/Pause, Reset, and one-click **Mark Completed**) that stays visible while navigating across pages.
-* **One-Click CSV Export:**
-  * Export filtered or full task lists (`Title`, `Description`, `Priority`, `Status`, `Due Date`, `Created At`) directly from **My Tasks** and **Analytics** to a downloadable `.csv` file.
-* **Global Keyboard Shortcuts & `Ctrl + K` Command Palette:**
-  * `Ctrl + K` / `Cmd + K`: Open the glassmorphic Command Palette to jump to any page or log out.
-  * `N`: Quick-jump to `/add-task` from anywhere outside form fields.
-  * `?`: Open the Keyboard Shortcuts help modal (`Esc` closes active modals/palettes).
-* **Dashboard Bento Overview (`/dashboard`):**
-  * Live KPI cards (`Total Tasks`, `Pending`, `In Progress`, `Completed`, `Overdue`), SVG completion ring & progress bar, upcoming deadlines list, and recent tasks with quick status toggles.
-* **Deadline Calendar (`/calendar`):**
-  * Interactive monthly calendar grid highlighting today and rendering priority-colored task pills per day, paired with a Selected Day inspection drawer and quick date-prefilled task creation.
-* **Productivity Analytics (`/analytics`):**
-  * Custom responsive SVG Status Distribution Donut Chart, Priority Breakdown Bar Chart, and 7-Day Activity Trend Chart (`Created` vs `Completed`).
-* **Profile & Settings (`/profile`):**
-  * Update display name and email, change password securely (verifying current password via `bcrypt`), and log out cleanly.
+* **Authentication, Email Verification & Workspace RBAC (`/register`, `/login`, `/forgot-password`, `/verify-email`, `/team`):**
+  * JWT (`jsonwebtoken`) Bearer authentication with `bcrypt` password hashing and `express-rate-limit` brute-force protection.
+  * 6-digit SHA-256 Forgot/Reset Password & Email Verification flows backed by Nodemailer SMTP (`EMAIL_*`) with graceful fallback when SMTP is unconfigured.
+  * **Role-Based Access Control (`Admin`, `Manager`, `Member`)** enforced server-side via `authorizeRoles`, with workspace invitations, role management, and Member Workload & Productivity dashboards.
+  * 1-Click **Instant Recruiter Demo** login (`POST /api/auth/demo-login`) seeding a realistic workspace.
+* **Project Management & Custom Kanban (`/projects`, `/projects/:id`):**
+  * Full Project CRUD with status (`Planning`, `Active`, `On Hold`, `Completed`), priority, color accents, date ranges, custom Kanban workflow columns (add/rename/delete), milestones, project documents, **Discussions** (`@mentions`), and **Activity History**.
+* **Advanced Task Management & Slide-Over Inspector (`/tasks`, `/add-task`):**
+  * Native HTML5 Drag-and-Drop Kanban + Compact List table, tags, categories, **task dependencies** (with blocked indicators), **estimated vs. actual hours**, file/link attachments, and checklists/subtasks (`PATCH /api/tasks/:id/subtasks/:subtaskId`).
+  * Slide-over `TaskDetailDrawer` with 1-click inline subtask toggling, quick `+0.5h` hour logging, attachments, and live comments.
+  * Filter by search, status, priority, category, tag, and assignee; sort by newest, due date, priority, or estimated hours.
+* **Multi-View Calendar & Timeline (`/calendar`):**
+  * Switch across **Monthly**, **Weekly**, **Daily**, and **Project Timeline** views displaying both task deadlines and project milestones with inline toggling.
+* **Real-Time Collaboration & Notification Center (`Socket.io`):**
+  * JWT-authenticated Socket.io rooms (`user:<id>`, `workspace:<id>`, `project:<id>`) pushing real-time assignment alerts, `@mention` notifications, comments, and Kanban sync.
+  * Topbar **Notification Center** combining persistent notifications (`Updates` tab with unread badge, mark-read, mark-all-read, dismiss) and upcoming/overdue `Deadlines`.
+* **Time Tracking & Timesheets (`/timesheets` + Floating `FocusTimer`):**
+  * Live MongoDB time tracker (`POST /api/time/start` & `/stop`), manual time entry logging, automatic `task.actualHours` synchronization, billable tracking, and filterable team/personal timesheets.
+  * Dual-mode floating `FocusTimer` supporting Pomodoro countdowns (with Web Audio chime) and live database time tracking.
+* **Analytics, Reports & Exports (`/analytics`):**
+  * **Weekly (7d)**, **Monthly (30d)**, and **Quarterly (90d)** reporting windows with Status Donut, Priority Breakdown, Velocity Bar Chart, **Project Performance**, **Estimated vs. Actual Hours**, and **Team Productivity** (on-time delivery rate & tracked hours).
+  * Paginated full **CSV Export** and print-ready **PDF Report Export**.
+* **AI Productivity Assistant (`/ai-assistant`):**
+  * Server-side integration for **Google Gemini** (`GEMINI_API_KEY`) or **OpenAI** (`OPENAI_API_KEY`) with Natural Language → Task parsing, AI Project Planner, and Workspace Insights & Risk Detection—plus an honest Integration-Ready setup state when no API key is set.
+* **Global Search, Keyboard Shortcuts & Dual Theme:**
+  * `Ctrl + K` / `Cmd + K` searches live Tasks, Projects, Team Members, and pages (`N` creates a task, `?` opens shortcuts help), with instant **Obsidian Dark / Commercial Light** switching across every chart and view.
 
 ---
 
@@ -51,12 +52,13 @@ Students, developers, and individual contributors often juggle scattered to-do n
 
 | Layer | Technology | Purpose |
 | :--- | :--- | :--- |
-| **Database** | MongoDB Atlas & Mongoose | Cloud NoSQL storage, schema validation, references, and compound indexes |
-| **Backend** | Node.js & Express.js (ES6+ ESM) | RESTful MVC API server, security headers (`helmet`), CORS, request logging (`morgan`) |
-| **Authentication** | JWT (`jsonwebtoken`) & `bcrypt` | Stateless Bearer token auth and salted password hashing |
-| **Frontend** | React.js 18, Vite, React Router v6 | Fast SPA bundling, Context API (`AuthContext`, `ToastContext`), custom hooks |
-| **HTTP Client** | Axios | Centralized API instance with JWT request & `401` response interceptors |
-| **Styling & Icons** | HTML5, CSS3 (Obsidian Bento), Lucide React | Custom CSS3 design tokens (`#07080A`, `#0E1015`, `#00E5A3`), responsive grid & SVG charts |
+| **Database** | MongoDB Atlas & Mongoose | Cloud NoSQL storage for Users, Workspaces, Projects, Tasks, TimeEntries, Comments, Notifications & ActivityLogs |
+| **Backend** | Node.js, Express.js (ES6+ ESM), Socket.io | MVC REST API, real-time WebSockets, Helmet security, NoSQL key sanitization, CORS & rate limiting |
+| **Auth & Mail** | JWT (`jsonwebtoken`), `bcrypt`, `nodemailer` | Stateless auth, salted password hashes, SMTP verification/invites with safe fallback |
+| **AI Integration** | Server-side `fetch` (Gemini / OpenAI) | Structured JSON generation without exposing API keys to client |
+| **Frontend** | React.js 18, Vite (route lazy loading), React Router v6 | Modular SPA with `AuthContext`, `ThemeContext`, `SocketContext`, `ToastContext` |
+| **HTTP & Realtime** | Axios & `socket.io-client` | JWT request/401 interceptors + auto-reconnecting live rooms |
+| **Styling & Icons** | HTML5, Modular CSS3 (`tokens`, `base`, `layout`, `pages`), Lucide React | Dark/Light CSS custom properties, responsive layouts, theme-aware SVG charts |
 
 ---
 
@@ -69,43 +71,35 @@ TaskFlow/
   client/
     src/
       components/
-        common/         # Button, Card, Badge, Input, Select, Modal, Spinner, EmptyState, CommandPalette, ProtectedRoute, ShortcutsModal
-        layout/         # AppLayout, Sidebar, Topbar, AuthBrandPane
-        tasks/          # TaskFormFields, TaskFormModal, FocusTimer
-      context/          # AuthContext.jsx, ToastContext.jsx
+        common/         # Badge, Button, Card, CommandPalette (Global Search), EmptyState, Input, Modal, ProtectedRoute, Select, ShortcutsModal, Spinner
+        layout/         # AppLayout, AuthBrandPane, Sidebar, Topbar (Notification Center + Theme Toggle)
+        tasks/          # FocusTimer, TaskComments (@Mentions), TaskDetailDrawer, TaskFormFields, TaskFormModal
+      context/          # AuthContext.jsx, SocketContext.jsx, ThemeContext.jsx, ToastContext.jsx
       hooks/            # useDebounce.js
-      pages/            # LandingPage, RegisterPage, LoginPage, DashboardPage, MyTasksPage, AddTaskPage, CalendarPage, AnalyticsPage, ProfilePage
-      services/         # api.js, taskService.js, analyticsService.js, userService.js
-      utils/            # taskHelpers.js, exportCsv.js
-      App.jsx           # React Router v6 routes + Providers
-      index.css         # Obsidian Bento CSS3 design system
+      pages/            # LandingPage, RegisterPage, LoginPage, ForgotPasswordPage, VerifyEmailPage, DashboardPage, ProjectsPage, ProjectDetailPage, TeamPage, MyTasksPage, AddTaskPage, CalendarPage, TimesheetsPage, AnalyticsPage, AIAssistantPage, ProfilePage
+      services/         # api.js, authService.js, taskService.js, projectService.js, workspaceService.js, notificationService.js, commentService.js, timeService.js, analyticsService.js, aiService.js, userService.js
+      styles/           # tokens.css, base.css, layout.css, pages.css
+      utils/            # taskHelpers.js, exportCsv.js, exportPdf.js
+      App.jsx           # Route-level React.lazy code splitting + Providers
+      index.css
       main.jsx
-    .env.example
-    index.html
-    package.json
-    vite.config.js
+    vercel.json         # SPA route rewrites for Vercel
   server/
     src/
-      config/           # db.js (MongoDB Atlas connection)
-      controllers/      # authController.js, taskController.js, analyticsController.js, userController.js
-      middleware/       # authMiddleware.js, validateMiddleware.js, errorMiddleware.js
-      models/           # User.js, Task.js
-      routes/           # authRoutes.js, taskRoutes.js, analyticsRoutes.js, userRoutes.js
-      utils/            # ApiError.js, asyncHandler.js, generateToken.js
-      server.js         # Express app & route mounting
-    .env.example
-    package.json
+      config/           # db.js, socket.js
+      controllers/      # authController, taskController, projectController, workspaceController, notificationController, commentController, timeController, analyticsController, aiController, userController
+      middleware/       # authMiddleware, roleMiddleware, validateMiddleware, sanitizeMiddleware, errorMiddleware
+      models/           # User, Workspace, Project, Task, TimeEntry, Notification, Comment, ActivityLog
+      routes/           # authRoutes, taskRoutes, projectRoutes, workspaceRoutes, notificationRoutes, commentRoutes, timeRoutes, analyticsRoutes, aiRoutes, userRoutes
+      services/         # aiService.js
+      utils/            # ApiError, asyncHandler, collaboration, generateToken, sendEmail
+      server.js         # HTTP + Express + Socket.io server
+    tests/
+      e2e.test.js       # Full automated live E2E test suite
   docs/
     screenshots/
     TaskFlow.postman_collection.json
-  .gitignore
-  README.md
 ```
-
-### Request Flow (MVC + Modular React)
-1. **Frontend:** React pages call service functions (`taskService.js`, `analyticsService.js`, `userService.js`) backed by Axios (`api.js`), which automatically attaches `Authorization: Bearer <token>`.
-2. **Routing & Middleware:** Express receives requests via Vite's `/api` proxy (or `VITE_API_URL`), runs security/CORS/JSON middleware, checks JWT ownership in `authMiddleware.js` (`protect`), and validates inputs via `validateMiddleware.js`.
-3. **Controllers & Models:** Controllers wrapped in `asyncHandler` query Mongoose `User` / `Task` models scoped to `req.user._id` and forward operational or Mongoose/JWT errors to `errorMiddleware.js`.
 
 ---
 
@@ -113,103 +107,79 @@ TaskFlow/
 
 ### Prerequisites
 * **Node.js** `v18+` (tested on `v22.20.0`) and **npm** `v9+`
-* **MongoDB Atlas** free-tier cluster (with Network Access allowed for your IP)
+* **MongoDB Atlas** cluster (or MongoDB URI)
 * **Git**
 
-### 1. Clone the Repository
+### 1. Clone & Install Dependencies
 ```bash
-git clone <your-github-repository-url>
+git clone https://github.com/faizankhatib-ctrl/Smart-Task-Management-System.git
 cd TaskFlow
+
+cd server && npm install
+cd ../client && npm install
 ```
 
-### 2. Install Dependencies
-```bash
-# Install backend dependencies
-cd server
-npm install
-
-# Install frontend dependencies
-cd ../client
-npm install
-```
-
-### 3. Configure Environment Variables
-
+### 2. Configure Environment Variables
 Copy `.env.example` to `.env` in both `server/` and `client/`:
 
-```powershell
-# Windows PowerShell
-Copy-Item server/.env.example server/.env
-Copy-Item client/.env.example client/.env
-```
-
 #### `server/.env` Variables (matches `server/.env.example`)
+| Variable | Required | Description |
+| :--- | :--- | :--- |
+| `PORT` | Yes (`5000`) | Express & Socket.io server port |
+| `NODE_ENV` | Yes | `development` or `production` |
+| `MONGO_URI` | Yes | MongoDB Atlas connection string |
+| `JWT_SECRET` | Yes | Long random secret key for JWT signing |
+| `JWT_EXPIRES_IN` | Yes (`7d`) | JWT token expiration |
+| `CLIENT_URL` | Yes | Comma-separated allowed CORS origins (e.g., Vercel URL + `http://localhost:5173`) |
+| `EMAIL_HOST` / `EMAIL_PORT` / `EMAIL_USER` / `EMAIL_PASS` | Optional | Nodemailer SMTP credentials (falls back cleanly when empty) |
+| `GEMINI_API_KEY` or `OPENAI_API_KEY` | Optional | Server-side AI Assistant provider key |
+
+#### `client/.env` Variables
 | Variable | Example Value | Description |
 | :--- | :--- | :--- |
-| `PORT` | `5000` | Express server port |
-| `NODE_ENV` | `development` | `development` or `production` |
-| `MONGO_URI` | `mongodb+srv://<user>:<pass>@<cluster>.mongodb.net/taskflow?retryWrites=true&w=majority` | MongoDB Atlas connection string |
-| `JWT_SECRET` | `replace_with_a_long_random_secret_key` | Secret key for signing JWT tokens |
-| `JWT_EXPIRES_IN` | `7d` | JWT token lifetime |
-| `CLIENT_URL` | `http://localhost:5173` | Allowed CORS frontend origin |
-
-#### `client/.env` Variables (matches `client/.env.example`)
-| Variable | Example Value | Description |
-| :--- | :--- | :--- |
-| `VITE_API_URL` | `http://localhost:5000/api` | Base URL for Axios requests |
-
-> **Security Note:** `.env` and `.env.*` files are strictly excluded by `.gitignore` and must never be committed.
+| `VITE_API_URL` | `http://localhost:5000/api` | Base URL for Axios & Socket.io |
 
 ---
 
-## 6. Instructions to Run the Application
+## 6. Instructions to Run & Test
 
-Open two terminals inside `TaskFlow/`:
-
-**Terminal 1 — Start Backend API:**
 ```bash
+# Terminal 1 — Backend + Socket.io
 cd server
 npm run dev
-```
-Expected output:
-```text
-MongoDB connected: <your-atlas-host>
-TaskFlow server running on http://localhost:5000
-```
 
-**Terminal 2 — Start Frontend App:**
-```bash
+# Terminal 2 — Frontend
 cd client
 npm run dev
 ```
-Open **`http://localhost:5173`** in your browser.
 
-### API Endpoint Summary
+Open **`http://localhost:5173`**.
 
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/health` | Public | API & MongoDB connection health check |
-| `POST` | `/api/auth/register` | Public | Register a new user and issue JWT |
-| `POST` | `/api/auth/login` | Public | Authenticate user and issue JWT |
-| `GET` | `/api/auth/me` | Private | Restore current authenticated user |
-| `GET` | `/api/tasks` | Private | List user tasks (`search`, `status`, `priority`, `startDate`, `endDate`, `sortBy`, `page`, `limit`) |
-| `GET` | `/api/tasks/:id` | Private | Fetch single owned task |
-| `POST` | `/api/tasks` | Private | Create a new task |
-| `PUT` | `/api/tasks/:id` | Private | Update an owned task |
-| `DELETE` | `/api/tasks/:id` | Private | Delete an owned task |
-| `GET` | `/api/analytics/dashboard` | Private | KPI totals, completion rate, upcoming & recent tasks |
-| `GET` | `/api/analytics/overview` | Private | Status distribution, priority breakdown & 7-day trend |
-| `GET` | `/api/users/profile` | Private | Fetch current user profile |
-| `PUT` | `/api/users/profile` | Private | Update name and email |
-| `PUT` | `/api/users/password` | Private | Verify current password and hash new password |
+To run the full automated End-to-End test suite against the running backend:
+```bash
+cd server
+node tests/e2e.test.js
+```
+
+### Core API Endpoint Summary
+
+| Group | Base Path | Key Endpoints |
+| :--- | :--- | :--- |
+| **Health** | `/api/health` | `GET /` (API & MongoDB status) |
+| **Auth** | `/api/auth` | `POST /register`, `POST /login`, `POST /demo-login`, `GET /me`, `POST /forgot-password`, `POST /reset-password`, `POST /send-verification`, `POST /verify-email` |
+| **Tasks** | `/api/tasks` | `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `PATCH /:id/subtasks/:subtaskId`, `DELETE /:id` |
+| **Projects** | `/api/projects` | `GET /`, `POST /`, `GET /:id`, `PUT /:id`, `DELETE /:id`, `/columns`, `/milestones`, `/documents` |
+| **Workspaces** | `/api/workspaces` | `GET /current`, `PUT /current`, `GET /current/workload`, `POST /current/invites`, `POST /invites/accept`, `PATCH /current/members/:memberId/role`, `DELETE /current/members/:memberId` |
+| **Collaboration** | `/api/notifications`, `/api/comments` | `GET /notifications`, `PATCH /notifications/read-all`, `GET /comments`, `POST /comments`, `GET /comments/activity` |
+| **Time Tracking** | `/api/time` | `GET /`, `GET /active`, `POST /start`, `POST /stop`, `POST /manual`, `DELETE /:id` |
+| **Analytics & AI** | `/api/analytics`, `/api/ai` | `GET /analytics/dashboard`, `GET /analytics/overview?range=7d|30d|90d`, `GET /ai/status`, `POST /ai/nl-to-task`, `POST /ai/plan-project`, `POST /ai/analyze-workspace` |
+| **Users** | `/api/users` | `GET /profile`, `PUT /profile`, `PUT /password` |
 
 ---
 
 ## 7. Screenshots & Demonstration
 
-> Drop captured screenshots into `docs/screenshots/` using the filenames below before pushing to GitHub.
-
-* **Demo Video / Live Link:** `[Add Loom / YouTube / Deployed URL here]`
+* **Live Production App:** https://smart-task-management-system-omega.vercel.app/
 
 | Page | Screenshot |
 | :--- | :--- |
@@ -223,20 +193,12 @@ Open **`http://localhost:5173`** in your browser.
 
 ---
 
-## 8. Testing, Debugging & Known Limitations
+## 8. Testing, Security & Known Notes
 
-### How Workflows & APIs Were Tested
-* **Postman Collection:** Import [`docs/TaskFlow.postman_collection.json`](docs/TaskFlow.postman_collection.json) into Postman (`v2.1`) to test all endpoints across Health, Auth, Tasks CRUD, Analytics, Profile, and negative cases (`401` missing token, `400` validation error, `404` nonexistent ObjectId). The `Register` and `Login` requests automatically store `token` in collection variables.
-* **Syntax & Production Build Verification:**
-  * Verified all backend modules with `node --check`.
-  * Verified the React + Vite frontend bundles cleanly with `npm run build`.
-* **End-to-End Manual Walkthroughs:** Verified register/login validation, protected route redirects, Kanban & List view updates, search/filter/sort combinations, calendar day selection, analytics chart totals, profile updates, password changes, and mobile/tablet responsiveness.
-
-### Known Limitations
-1. **No Real-Time WebSockets:** Changes made in one browser tab require a page refresh or mutation trigger in another tab (no Socket.io push sync yet).
-2. **No Email Password Reset Flow:** Users can change their password from Profile & Settings while logged in, but "Forgot Password" email recovery via SMTP is not implemented.
-3. **Single-User Private Workspace:** Tasks belong strictly to a single user account; team collaboration, shared boards, and task comments are out of scope for this assessment.
-4. **LocalStorage JWT Storage:** Tokens are stored in `localStorage` for SPA simplicity rather than `HttpOnly` cookies (mitigated by client-side sanitization and `401` cleanup).
+* **Automated E2E Suite:** [`server/tests/e2e.test.js`](server/tests/e2e.test.js) tests Health, Auth, Email Verification, Forgot/Reset Password, Tasks + Subtasks + Dependencies + Attachments, Cross-user Privacy (`404`), Projects + Custom Columns + Milestones + Documents, Workspaces + Invites + RBAC (`403`/`200`), Persistent Notifications + `@Mentions` Comments + Activity Logs, Live & Manual Time Tracking + `actualHours` sync, Range Analytics (`7d`/`30d`/`90d`), and AI status handling, cleaning up temporary records afterward.
+* **Postman Collection:** Import [`docs/TaskFlow.postman_collection.json`](docs/TaskFlow.postman_collection.json) (`v2.1`) to test all endpoints manually.
+* **Security Hardening:** Helmet headers, strict multi-origin CORS, JWT `protect`, `authorizeRoles` RBAC, `sanitizeRequest` NoSQL `$`/`.` key stripping, `express-rate-limit` on `/api`, `/api/auth`, and `/api/ai`, and non-production secret safety.
+* **AI Provider Requirement:** AI generation endpoints require `GEMINI_API_KEY` or `OPENAI_API_KEY` in `server/.env`; without a key, the UI shows an Integration-Ready setup state and returns `503` instead of fabricating outputs.
 
 ---
 

@@ -33,6 +33,16 @@ export const updateTask = async (id, taskData) => {
   return data;
 };
 
+export const toggleTaskSubtask = async (taskId, subtaskId, completed) => {
+  const body = typeof completed === 'boolean' ? { completed } : {};
+  const { data } = await api.patch(
+    `/tasks/${taskId}/subtasks/${subtaskId}`,
+    body
+  );
+  notifyTaskMutation();
+  return data;
+};
+
 export const deleteTask = async (id) => {
   const { data } = await api.delete(`/tasks/${id}`);
   notifyTaskMutation();

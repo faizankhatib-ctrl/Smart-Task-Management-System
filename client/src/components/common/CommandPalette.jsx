@@ -3,24 +3,67 @@ import { useNavigate } from 'react-router-dom';
 import {
   Search,
   LayoutDashboard,
+  FolderKanban,
+  Users,
   CheckSquare,
   PlusCircle,
   Calendar,
+  Clock,
   BarChart3,
+  Sparkles,
   Settings,
   LogOut,
   CornerDownLeft,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
+import { fetchTasks } from '../../services/taskService';
+import { fetchProjects } from '../../services/projectService';
+import { fetchCurrentWorkspace } from '../../services/workspaceService';
 
 function CommandPalette({ isOpen, onClose }) {
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
+  const [tasks, setTasks] = useState([]);
+  const [projects, setProjects] = useState([]);
+  const [members, setMembers] = useState([]);
+
   const inputRef = useRef(null);
   const navigate = useNavigate();
   const { logout } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
 
-  const commands = useMemo(
+  useEffect(() => {
+    if (!isOpen) return;
+    setQuery('');
+    setActiveIndex(0);
+    setTimeout(() => inputRef.current?.focus(), 0);
+
+    let cancelled = false;
+    Promise.all([
+      fetchTasks({ limit: 50 }).catch(() => ({ tasks: [] })),
+      fetchProjects().catch(() => ({ projects: [] })),
+      fetchCurrentWorkspace().catch(() => ({ workspace: null })),
+    ]).then(([tRes, pRes, wRes]) => {
+      if (cancelled) return;
+      setTasks(tRes.tasks || []);
+      setProjects(pRes.projects || []);
+      setMembers(
+        (wRes.workspace?.members || []).map((m) => ({
+          ...(m.user || {}),
+          role: m.role,
+        }))
+      );
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
+
+  const baseCommands = useMemo(
     () => [
       {
         id: 'dashboard',
@@ -28,6 +71,20 @@ function CommandPalette({ isOpen, onClose }) {
         hint: '/dashboard',
         icon: LayoutDashboard,
         action: () => navigate('/dashboard'),
+      },
+      {
+        id: 'projects',
+        label: 'Go to Projects',
+        hint: '/projects',
+        icon: FolderKanban,
+        action: () => navigate('/projects'),
+      },
+      {
+        id: 'team',
+        label: 'Go to Team & Roles',
+        hint: '/team',
+        icon: Users,
+        action: () => navigate('/team'),
       },
       {
         id: 'tasks',
@@ -45,10 +102,17 @@ function CommandPalette({ isOpen, onClose }) {
       },
       {
         id: 'calendar',
-        label: 'Open Calendar',
+        label: 'Open Calendar & Timeline',
         hint: '/calendar',
         icon: Calendar,
         action: () => navigate('/calendar'),
+      },
+      {
+        id: 'timesheets',
+        label: 'Open Time Tracking & Timesheets',
+        hint: '/timesheets',
+        icon: Clock,
+        action: () => navigate('/timesheets'),
       },
       {
         id: 'analytics',
@@ -58,11 +122,25 @@ function CommandPalette({ isOpen, onClose }) {
         action: () => navigate('/analytics'),
       },
       {
+        id: 'ai-assistant',
+        label: 'Open AI Productivity Assistant',
+        hint: '/ai-assistant',
+        icon: Sparkles,
+        action: () => navigate('/ai-assistant'),
+      },
+      {
         id: 'profile',
         label: 'Profile & Settings',
         hint: '/profile',
         icon: Settings,
         action: () => navigate('/profile'),
+      },
+      {
+        id: 'theme',
+        label: `Switch to ${isDark ? 'Light' : 'Dark'} Mode`,
+        hint: 'Theme',
+        icon: isDark ? Sun : Moon,
+        action: () => toggleTheme(),
       },
       {
         id: 'logout',
@@ -75,26 +153,73 @@ function CommandPalette({ isOpen, onClose }) {
         },
       },
     ],
-    [navigate, logout]
+    [navigate, logout, isDark, toggleTheme]
   );
 
   const filteredCommands = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
-    if (!trimmed) return commands;
-    return commands.filter(
+    if (!trimmed) return baseCommands;
+
+    const navMatches = baseCommands.filter(
       (cmd) =>
         cmd.label.toLowerCase().includes(trimmed) ||
         cmd.hint.toLowerCase().includes(trimmed)
     );
-  }, [commands, query]);
 
-  useEffect(() => {
-    if (isOpen) {
-      setQuery('');
-      setActiveIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 0);
-    }
-  }, [isOpen]);
+    const taskMatches = tasks
+      .filter(
+        (t) =>
+          t.title?.toLowerCase().includes(trimmed) ||
+          t.category?.toLowerCase().includes(trimmed) ||
+          (t.tags || []).some((tag) => tag.toLowerCase().includes(trimmed))
+      )
+      .slice(0, 6)
+      .map((t) => ({
+        id: `task-${t._id}`,
+        label: t.title,
+        hint: `Task • ${t.status}`,
+        icon: CheckSquare,
+        action: () =>
+          navigate(`/tasks?search=${encodeURIComponent(t.title)}`),
+      }));
+
+    const projectMatches = projects
+      .filter(
+        (p) =>
+          p.name?.toLowerCase().includes(trimmed) ||
+          p.description?.toLowerCase().includes(trimmed)
+      )
+      .slice(0, 4)
+      .map((p) => ({
+        id: `proj-${p._id}`,
+        label: p.name,
+        hint: `Project • ${p.status}`,
+        icon: FolderKanban,
+        action: () => navigate(`/projects/${p._id}`),
+      }));
+
+    const memberMatches = members
+      .filter(
+        (m) =>
+          m.name?.toLowerCase().includes(trimmed) ||
+          m.email?.toLowerCase().includes(trimmed)
+      )
+      .slice(0, 4)
+      .map((m) => ({
+        id: `member-${m._id}`,
+        label: m.name || m.email,
+        hint: `Member • ${m.role}`,
+        icon: Users,
+        action: () => navigate('/team'),
+      }));
+
+    return [
+      ...taskMatches,
+      ...projectMatches,
+      ...memberMatches,
+      ...navMatches,
+    ];
+  }, [baseCommands, tasks, projects, members, query, navigate]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -136,7 +261,7 @@ function CommandPalette({ isOpen, onClose }) {
       className="modal-backdrop cmd-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Command palette"
+      aria-label="Global search and command palette"
       onClick={onClose}
     >
       <div
@@ -150,7 +275,7 @@ function CommandPalette({ isOpen, onClose }) {
             ref={inputRef}
             type="text"
             className="cmd-input"
-            placeholder="Jump to a page or run a command..."
+            placeholder="Search tasks, projects, team members, or jump to a page..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -159,7 +284,7 @@ function CommandPalette({ isOpen, onClose }) {
 
         <div className="cmd-list" role="listbox">
           {filteredCommands.length === 0 ? (
-            <div className="cmd-empty">No matching commands found.</div>
+            <div className="cmd-empty">No matching results found.</div>
           ) : (
             filteredCommands.map((cmd, idx) => {
               const Icon = cmd.icon;
@@ -186,8 +311,10 @@ function CommandPalette({ isOpen, onClose }) {
         </div>
 
         <div className="cmd-footer">
-          <span>Use &uarr; &darr; to navigate</span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+          <span>Use &uarr; &darr; to navigate &bull; Global Search</span>
+          <span
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+          >
             <CornerDownLeft size={12} /> Enter to open
           </span>
         </div>

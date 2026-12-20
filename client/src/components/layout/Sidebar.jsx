@@ -1,24 +1,49 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
+  FolderKanban,
+  Users,
   CheckSquare,
   PlusCircle,
   Calendar,
   BarChart3,
+  Clock,
+  Sparkles,
   Settings,
   LogOut,
   Zap,
   X,
+  Sun,
+  Moon,
+  Keyboard,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 
-const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/tasks', label: 'My Tasks', icon: CheckSquare, end: true },
-  { to: '/add-task', label: 'Add Task', icon: PlusCircle },
-  { to: '/calendar', label: 'Calendar', icon: Calendar },
-  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { to: '/profile', label: 'Profile & Settings', icon: Settings },
+const NAV_GROUPS = [
+  {
+    label: 'Workspace',
+    items: [
+      { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { to: '/projects', label: 'Projects', icon: FolderKanban },
+      { to: '/team', label: 'Team & Roles', icon: Users },
+      { to: '/tasks', label: 'My Tasks', icon: CheckSquare, end: true },
+      { to: '/add-task', label: 'Add Task', icon: PlusCircle },
+    ],
+  },
+  {
+    label: 'Planning & Insights',
+    items: [
+      { to: '/calendar', label: 'Calendar', icon: Calendar },
+      { to: '/timesheets', label: 'Timesheets', icon: Clock },
+      { to: '/analytics', label: 'Analytics', icon: BarChart3 },
+      { to: '/ai-assistant', label: 'AI Assistant', icon: Sparkles },
+    ],
+  },
+  {
+    label: 'Account',
+    items: [{ to: '/profile', label: 'Profile & Settings', icon: Settings }],
+  },
 ];
 
 const getInitials = (name = 'TaskFlow') =>
@@ -29,9 +54,10 @@ const getInitials = (name = 'TaskFlow') =>
     .map((part) => part[0]?.toUpperCase() || '')
     .join('') || 'TF';
 
-function Sidebar({ isOpen, onClose }) {
+function Sidebar({ isOpen, onClose, onOpenShortcuts }) {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
 
   const handleLogout = () => {
     logout();
@@ -56,6 +82,7 @@ function Sidebar({ isOpen, onClose }) {
               <Zap size={17} />
             </span>
             <span className="brand-text">TaskFlow</span>
+            <span className="brand-version">2.0</span>
           </NavLink>
           <button
             type="button"
@@ -68,30 +95,59 @@ function Sidebar({ isOpen, onClose }) {
         </div>
 
         <nav className="sidebar-nav">
-          {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              onClick={onClose}
-              className={({ isActive }) =>
-                `sidebar-link ${isActive ? 'active' : ''}`
-              }
-            >
-              <Icon size={18} />
-              <span>{label}</span>
-            </NavLink>
+          {NAV_GROUPS.map((group) => (
+            <div key={group.label} className="sidebar-group">
+              <div className="sidebar-section-label">{group.label}</div>
+              {group.items.map(({ to, label, icon: Icon, end }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={end}
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    `sidebar-link ${isActive ? 'active' : ''}`
+                  }
+                >
+                  <Icon size={18} />
+                  <span>{label}</span>
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
 
         <div className="sidebar-footer">
+          <div className="sidebar-utility-row">
+            <button
+              type="button"
+              className="sidebar-theme-btn"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`}
+            >
+              {isDark ? <Sun size={15} /> : <Moon size={15} />}
+              <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
+            </button>
+            <button
+              type="button"
+              className="sidebar-theme-btn"
+              onClick={() => {
+                onClose?.();
+                onOpenShortcuts?.();
+              }}
+              title="Keyboard shortcuts (?)"
+              aria-label="Open keyboard shortcuts"
+            >
+              <Keyboard size={15} />
+            </button>
+          </div>
+
           <NavLink
             to="/profile"
             onClick={onClose}
             className="sidebar-user"
             style={{ textDecoration: 'none' }}
           >
-            <div className="user-avatar" style={{ overflow: 'hidden' }}>
+            <div className="user-avatar">
               {user?.avatar ? (
                 <img
                   src={user.avatar}

@@ -8,7 +8,13 @@ import TaskFormFields, {
 import { createTask, updateTask } from '../../services/taskService';
 import { useToast } from '../../context/ToastContext';
 
-function TaskFormModal({ isOpen, onClose, initialTask = null, onSaved }) {
+function TaskFormModal({
+  isOpen,
+  onClose,
+  initialTask = null,
+  availableTasks = [],
+  onSaved,
+}) {
   const isEditing = Boolean(initialTask?._id);
   const toast = useToast();
 
@@ -82,6 +88,8 @@ function TaskFormModal({ isOpen, onClose, initialTask = null, onSaved }) {
         onChangeField={handleFieldChange}
         onSubmit={handleSubmit}
         onCancel={onClose}
+        availableTasks={availableTasks}
+        currentTaskId={initialTask?._id || null}
       />
     </Modal>
   );

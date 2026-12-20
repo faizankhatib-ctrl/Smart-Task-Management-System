@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Card } from '../components/common';
 import TaskFormFields, {
@@ -6,7 +6,7 @@ import TaskFormFields, {
   buildTaskPayload,
   validateTaskForm,
 } from '../components/tasks/TaskFormFields';
-import { createTask } from '../services/taskService';
+import { createTask, fetchTasks } from '../services/taskService';
 import { useToast } from '../context/ToastContext';
 
 function AddTaskPage() {
@@ -22,6 +22,13 @@ function AddTaskPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [availableTasks, setAvailableTasks] = useState([]);
+
+  useEffect(() => {
+    fetchTasks({ limit: 50 })
+      .then((res) => setAvailableTasks(res.tasks || []))
+      .catch(() => {});
+  }, []);
 
   const handleFieldChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -76,6 +83,7 @@ function AddTaskPage() {
           onChangeField={handleFieldChange}
           onSubmit={handleSubmit}
           onCancel={() => navigate('/tasks')}
+          availableTasks={availableTasks}
         />
       </Card>
     </div>

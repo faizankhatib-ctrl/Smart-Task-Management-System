@@ -3,6 +3,12 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import User from '../src/models/User.js';
 import Task from '../src/models/Task.js';
+import Project from '../src/models/Project.js';
+import Workspace from '../src/models/Workspace.js';
+import Notification from '../src/models/Notification.js';
+import Comment from '../src/models/Comment.js';
+import ActivityLog from '../src/models/ActivityLog.js';
+import TimeEntry from '../src/models/TimeEntry.js';
 
 const BASE_URL = process.env.E2E_BASE_URL || 'http://127.0.0.1:5000/api';
 
@@ -57,6 +63,8 @@ const run = async () => {
   let tokenA = null;
   let tokenB = null;
   let taskId = null;
+  let depTaskId = null;
+  let projectId = null;
   let devResetCode = null;
 
   try {
@@ -162,6 +170,20 @@ const run = async () => {
       });
       assert.equal(invalidTask.status, 400);
 
+      const depCreated = await requestJson('/tasks', {
+        method: 'POST',
+        token: tokenA,
+        body: {
+          title: 'Dependency Prerequisite',
+          category: 'Engineering',
+          priority: 'Low',
+          status: 'Pending',
+          estimatedHours: 2,
+        },
+      });
+      assert.equal(depCreated.status, 201);
+      depTaskId = depCreated.data.task._id;
+
       const created = await requestJson('/tasks', {
         method: 'POST',
         token: tokenA,
@@ -170,6 +192,11 @@ const run = async () => {
           description: 'Testing full MERN pipeline',
           priority: 'High',
           status: 'Pending',
+          category: 'Engineering',
+          tags: ['backend', 'phase-2'],
+          estimatedHours: 5,
+          actualHours: 1.5,
+          dependencies: [depTaskId],
           dueDate: '2026-12-25',
           subtasks: [
             { title: 'Step 1', completed: false },
@@ -179,10 +206,23 @@ const run = async () => {
       });
       assert.equal(created.status, 201);
       assert.equal(created.data.task.subtasks.length, 2);
+      assert.equal(created.data.task.category, 'Engineering');
+      assert.deepEqual(created.data.task.tags, ['backend', 'phase-2']);
+      assert.equal(created.data.task.estimatedHours, 5);
+      assert.equal(created.data.task.actualHours, 1.5);
+      assert.equal(created.data.task.dependencies.length, 1);
       taskId = created.data.task._id;
+      const firstSubtaskId = created.data.task.subtasks[0]._id;
+
+      const toggled = await requestJson(
+        `/tasks/${taskId}/subtasks/${firstSubtaskId}`,
+        { method: 'PATCH', token: tokenA }
+      );
+      assert.equal(toggled.status, 200);
+      assert.equal(toggled.data.subtask.completed, true);
 
       const list = await requestJson(
-        '/tasks?search=Integration&priority=High&status=Pending',
+        '/tasks?search=Integration&priority=High&status=Pending&category=Engineering&tag=backend',
         { token: tokenA }
       );
       assert.equal(list.status, 200);
@@ -194,6 +234,7 @@ const run = async () => {
         body: {
           status: 'Completed',
           priority: 'Medium',
+          actualHours: 4,
           subtasks: [
             { title: 'Step 1', completed: true },
             { title: 'Step 2', completed: true },
@@ -203,6 +244,7 @@ const run = async () => {
       assert.equal(updated.status, 200);
       assert.equal(updated.data.task.status, 'Completed');
       assert.equal(updated.data.task.priority, 'Medium');
+      assert.equal(updated.data.task.actualHours, 4);
       assert.equal(updated.data.task.subtasks.every((s) => s.completed), true);
 
       const badId = await requestJson('/tasks/not-a-valid-objectid', {
@@ -242,12 +284,16 @@ const run = async () => {
     await record('Analytics dashboard/overview (200) and Profile/Avatar/Password update', async () => {
       const dash = await requestJson('/analytics/dashboard', { token: tokenA });
       assert.equal(dash.status, 200);
-      assert.equal(dash.data.stats.total, 1);
+      assert.equal(dash.data.stats.total, 2);
       assert.equal(dash.data.stats.completed, 1);
+      assert.ok(Array.isArray(dash.data.weeklyTrend));
+      assert.equal(dash.data.weeklyTrend.length, 7);
+      assert.ok(Array.isArray(dash.data.recentActivity));
+      assert.ok(Array.isArray(dash.data.categoryBreakdown));
 
       const over = await requestJson('/analytics/overview', { token: tokenA });
       assert.equal(over.status, 200);
-      assert.equal(over.data.overview.completionRate, 100);
+      assert.equal(over.data.overview.completionRate, 50);
       assert.ok(Array.isArray(over.data.weeklyTrend));
 
       const profGet = await requestJson('/users/profile', { token: tokenA });
@@ -277,7 +323,292 @@ const run = async () => {
       assert.equal(finalLogin.status, 200);
     });
 
-    // 9. Delete Task as Owner
+    // 9. Project CRUD + Milestones + Columns + Documents + Project-Linked Tasks
+    await record('Projects API: CRUD, custom columns, milestones, documents, and linked task checks', async () => {
+      const projCreate = await requestJson('/projects', {
+        method: 'POST',
+        token: tokenA,
+        body: {
+          name: 'E2E Launch Project',
+          description: 'Phase 3 project verification',
+          status: 'Active',
+          priority: 'High',
+          startDate: '2026-12-01',
+          endDate: '2026-12-31',
+        },
+      });
+      assert.equal(projCreate.status, 201);
+      projectId = projCreate.data.project._id;
+      assert.equal(projCreate.data.project.columns.length, 3);
+
+      const colRes = await requestJson(`/projects/${projectId}/columns`, {
+        method: 'POST',
+        token: tokenA,
+        body: { title: 'QA Review' },
+      });
+      assert.equal(colRes.status, 201);
+      assert.equal(colRes.data.project.columns.length, 4);
+
+      const msRes = await requestJson(`/projects/${projectId}/milestones`, {
+        method: 'POST',
+        token: tokenA,
+        body: { title: 'Beta Release', dueDate: '2026-12-28' },
+      });
+      assert.equal(msRes.status, 201);
+      const msId = msRes.data.project.milestones[0]._id;
+
+      const msToggle = await requestJson(
+        `/projects/${projectId}/milestones/${msId}`,
+        { method: 'PATCH', token: tokenA, body: { completed: true } }
+      );
+      assert.equal(msToggle.status, 200);
+      assert.equal(msToggle.data.project.milestones[0].completed, true);
+
+      const docRes = await requestJson(`/projects/${projectId}/documents`, {
+        method: 'POST',
+        token: tokenA,
+        body: { title: 'Architecture Spec', url: 'https://example.com/spec' },
+      });
+      assert.equal(docRes.status, 201);
+      assert.equal(docRes.data.project.documents.length, 1);
+
+      const linkedTask = await requestJson('/tasks', {
+        method: 'POST',
+        token: tokenA,
+        body: {
+          title: 'Project Linked Task',
+          project: projectId,
+          columnId: 'QA Review',
+        },
+      });
+      assert.equal(linkedTask.status, 201);
+      assert.equal(linkedTask.data.task.project._id, projectId);
+      assert.equal(linkedTask.data.task.columnId, 'QA Review');
+
+      const projDetail = await requestJson(`/projects/${projectId}`, {
+        token: tokenA,
+      });
+      assert.equal(projDetail.status, 200);
+      assert.equal(projDetail.data.tasks.length, 1);
+
+      // User B must not access User A's project
+      const projB = await requestJson(`/projects/${projectId}`, {
+        token: tokenB,
+      });
+      assert.equal(projB.status, 404);
+
+      const delProj = await requestJson(`/projects/${projectId}`, {
+        method: 'DELETE',
+        token: tokenA,
+      });
+      assert.equal(delProj.status, 200);
+    });
+
+    // 10. Email Verification, Workspace Invite, RBAC & Task Assignment
+    await record('Phase 4: Email verification, workspace invite/accept, RBAC 403/200, and assignee filter', async () => {
+      const sendVerif = await requestJson('/auth/send-verification', {
+        method: 'POST',
+        token: tokenA,
+      });
+      assert.equal(sendVerif.status, 200);
+      assert.match(String(sendVerif.data.devVerificationCode), /^\d{6}$/);
+
+      const verifRes = await requestJson('/auth/verify-email', {
+        method: 'POST',
+        token: tokenA,
+        body: { code: sendVerif.data.devVerificationCode },
+      });
+      assert.equal(verifRes.status, 200);
+      assert.equal(verifRes.data.user.isEmailVerified, true);
+
+      const inviteRes = await requestJson('/workspaces/current/invites', {
+        method: 'POST',
+        token: tokenA,
+        body: { email: emailB, role: 'Member' },
+      });
+      assert.equal(inviteRes.status, 201);
+      assert.ok(inviteRes.data.inviteToken);
+
+      const acceptRes = await requestJson('/workspaces/invites/accept', {
+        method: 'POST',
+        token: tokenB,
+        body: { token: inviteRes.data.inviteToken },
+      });
+      assert.equal(acceptRes.status, 200);
+
+      // Member (User B) cannot update workspace settings or member roles (403 RBAC)
+      const forbiddenRole = await requestJson(
+        `/workspaces/current/members/${userAId}/role`,
+        {
+          method: 'PATCH',
+          token: tokenB,
+          body: { role: 'Member' },
+        }
+      );
+      assert.equal(forbiddenRole.status, 403);
+
+      // Admin (User A) promotes User B to Manager
+      const promoteRes = await requestJson(
+        `/workspaces/current/members/${userBId}/role`,
+        {
+          method: 'PATCH',
+          token: tokenA,
+          body: { role: 'Manager' },
+        }
+      );
+      assert.equal(promoteRes.status, 200);
+
+      // Assign task to User B & filter by assignee
+      const assignedTask = await requestJson('/tasks', {
+        method: 'POST',
+        token: tokenA,
+        body: {
+          title: 'Assigned Collaborator Task',
+          assignee: userBId,
+        },
+      });
+      assert.equal(assignedTask.status, 201);
+      assert.equal(assignedTask.data.task.assignee._id, userBId);
+
+      const byAssignee = await requestJson(`/tasks?assignee=${userBId}`, {
+        token: tokenA,
+      });
+      assert.equal(byAssignee.status, 200);
+      assert.equal(byAssignee.data.tasks.length, 1);
+
+      const workloadRes = await requestJson('/workspaces/current/workload', {
+        token: tokenA,
+      });
+      assert.equal(workloadRes.status, 200);
+      assert.ok(workloadRes.data.workload.length >= 2);
+
+      // Phase 5: Persistent Notifications, Comments + @mentions, Attachments, ActivityLog
+      const assignedTaskId = assignedTask.data.task._id;
+
+      const notifB = await requestJson('/notifications', { token: tokenB });
+      assert.equal(notifB.status, 200);
+      assert.ok(notifB.data.unreadCount >= 1);
+
+      const commentRes = await requestJson('/comments', {
+        method: 'POST',
+        token: tokenA,
+        body: {
+          entityType: 'task',
+          entityId: assignedTaskId,
+          content: 'Please review @E2E specs soon',
+          attachments: [{ name: 'Design Doc', url: 'https://example.com/doc', type: 'link' }],
+        },
+      });
+      assert.equal(commentRes.status, 201);
+      assert.ok(commentRes.data.comment.mentions.length >= 1);
+      assert.equal(commentRes.data.comment.attachments.length, 1);
+
+      const attachTask = await requestJson(`/tasks/${assignedTaskId}`, {
+        method: 'PUT',
+        token: tokenA,
+        body: {
+          attachments: [{ name: 'Task Spec', url: 'https://example.com/task-spec', type: 'link' }],
+        },
+      });
+      assert.equal(attachTask.status, 200);
+      assert.equal(attachTask.data.task.attachments.length, 1);
+
+      const actRes = await requestJson(
+        `/comments/activity?entityType=task&entityId=${assignedTaskId}`,
+        { token: tokenA }
+      );
+      assert.equal(actRes.status, 200);
+      assert.ok(actRes.data.activities.length >= 2);
+
+      const readAll = await requestJson('/notifications/read-all', {
+        method: 'PATCH',
+        token: tokenB,
+      });
+      assert.equal(readAll.status, 200);
+      assert.equal(readAll.data.unreadCount, 0);
+
+      // Phase 6: Time Tracking + actualHours Sync + Analytics Range Reports
+      const startTimerRes = await requestJson('/time/start', {
+        method: 'POST',
+        token: tokenA,
+        body: { taskId: assignedTaskId, description: 'Live sprint timer' },
+      });
+      assert.equal(startTimerRes.status, 201);
+      assert.equal(startTimerRes.data.entry.isRunning, true);
+
+      const activeTimerRes = await requestJson('/time/active', { token: tokenA });
+      assert.equal(activeTimerRes.status, 200);
+      assert.ok(activeTimerRes.data.entry);
+
+      const stopTimerRes = await requestJson('/time/stop', {
+        method: 'POST',
+        token: tokenA,
+      });
+      assert.equal(stopTimerRes.status, 200);
+      assert.equal(stopTimerRes.data.entry.isRunning, false);
+
+      const manualRes = await requestJson('/time/manual', {
+        method: 'POST',
+        token: tokenA,
+        body: {
+          taskId: assignedTaskId,
+          description: 'Manual review block',
+          durationMinutes: 60,
+          billable: true,
+        },
+      });
+      assert.equal(manualRes.status, 201);
+      const manualEntryId = manualRes.data.entry._id;
+
+      const syncedTask = await requestJson(`/tasks/${assignedTaskId}`, {
+        token: tokenA,
+      });
+      assert.equal(syncedTask.status, 200);
+      assert.ok(syncedTask.data.task.actualHours >= 1);
+
+      const entriesRes = await requestJson('/time', { token: tokenA });
+      assert.equal(entriesRes.status, 200);
+      assert.ok(entriesRes.data.totalHours >= 1);
+      assert.equal(entriesRes.data.billableHours, 1);
+
+      const delEntryRes = await requestJson(`/time/${manualEntryId}`, {
+        method: 'DELETE',
+        token: tokenA,
+      });
+      assert.equal(delEntryRes.status, 200);
+
+      const analytics30 = await requestJson('/analytics/overview?range=30d', {
+        token: tokenA,
+      });
+      assert.equal(analytics30.status, 200);
+      assert.equal(analytics30.data.range, '30d');
+      assert.ok(Array.isArray(analytics30.data.projectPerformance));
+      assert.ok(Array.isArray(analytics30.data.teamProductivity));
+      assert.ok(Array.isArray(analytics30.data.hoursComparison));
+
+      // Phase 7: AI Assistant Status & Graceful Unconfigured Handling
+      const aiStatusRes = await requestJson('/ai/status', { token: tokenA });
+      assert.equal(aiStatusRes.status, 200);
+      assert.equal(typeof aiStatusRes.data.configured, 'boolean');
+
+      if (!aiStatusRes.data.configured) {
+        const nlUnconf = await requestJson('/ai/nl-to-task', {
+          method: 'POST',
+          token: tokenA,
+          body: { text: 'Write API docs by Friday' },
+        });
+        assert.equal(nlUnconf.status, 503);
+
+        const analyzeUnconf = await requestJson('/ai/analyze-workspace', {
+          method: 'POST',
+          token: tokenA,
+          body: {},
+        });
+        assert.equal(analyzeUnconf.status, 503);
+      }
+    });
+
+    // 11. Delete Task as Owner
     await record('DELETE /api/tasks/:id deletes task and returns 404 afterwards', async () => {
       const del = await requestJson(`/tasks/${taskId}`, {
         method: 'DELETE',
@@ -312,6 +643,14 @@ const run = async () => {
         const userIds = [userAId, userBId].filter(Boolean);
         if (userIds.length > 0) {
           await Task.deleteMany({ user: { $in: userIds } });
+          await Project.deleteMany({ owner: { $in: userIds } });
+          await Workspace.deleteMany({ owner: { $in: userIds } });
+          await Notification.deleteMany({
+            $or: [{ recipient: { $in: userIds } }, { actor: { $in: userIds } }],
+          });
+          await Comment.deleteMany({ author: { $in: userIds } });
+          await ActivityLog.deleteMany({ actor: { $in: userIds } });
+          await TimeEntry.deleteMany({ user: { $in: userIds } });
           await User.deleteMany({ _id: { $in: userIds } });
         }
         await User.deleteMany({ email: { $in: [emailA, emailB] } });

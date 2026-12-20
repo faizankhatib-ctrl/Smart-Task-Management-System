@@ -6,6 +6,8 @@ import {
   getMe,
   forgotPassword,
   resetPassword,
+  sendVerification,
+  verifyEmail,
   demoLogin,
 } from '../controllers/authController.js';
 import { protect } from '../middleware/authMiddleware.js';
@@ -100,6 +102,16 @@ const resetPasswordValidation = validateBody({
   },
 });
 
+const verifyEmailValidation = validateBody({
+  code: {
+    label: 'Verification code',
+    required: true,
+    type: 'string',
+    pattern: /^\d{6}$/,
+    message: 'Verification code must be a 6-digit number',
+  },
+});
+
 router.post('/register', registerValidation, registerUser);
 router.post('/login', authLimiter, loginValidation, loginUser);
 router.post('/demo-login', demoLogin);
@@ -111,5 +123,7 @@ router.post(
   forgotPassword
 );
 router.post('/reset-password', resetPasswordValidation, resetPassword);
+router.post('/send-verification', protect, sendVerification);
+router.post('/verify-email', protect, verifyEmailValidation, verifyEmail);
 
 export default router;

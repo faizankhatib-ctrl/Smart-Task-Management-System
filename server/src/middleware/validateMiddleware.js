@@ -42,6 +42,20 @@ const validateBody = (schema) => (req, _res, next) => {
       }
     }
 
+    if (rules.type === 'number') {
+      const num = Number(rawValue);
+      if (typeof rawValue === 'boolean' || Number.isNaN(num) || !Number.isFinite(num)) {
+        errors.push({ field, message: `${label} must be a valid number` });
+        continue;
+      }
+      if (rules.min !== undefined && num < rules.min) {
+        errors.push({ field, message: `${label} must be at least ${rules.min}` });
+      }
+      if (rules.max !== undefined && num > rules.max) {
+        errors.push({ field, message: `${label} must be at most ${rules.max}` });
+      }
+    }
+
     if (typeof rawValue === 'string') {
       const trimmed = rawValue.trim();
 

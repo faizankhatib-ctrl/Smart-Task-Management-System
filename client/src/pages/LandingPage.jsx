@@ -11,11 +11,14 @@ import {
   Play,
   RotateCcw,
   ShieldCheck,
+  Sun,
+  Moon,
   Timer,
   Zap,
 } from 'lucide-react';
 import { Badge, Button } from '../components/common';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 const ABOUT_CARDS = [
   {
@@ -174,6 +177,7 @@ const formatClock = (totalSeconds) => {
 
 function LandingPage() {
   const { isAuthenticated } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
 
   const [windowTasks, setWindowTasks] = useState(INITIAL_WINDOW_TASKS);
   const [timerSeconds, setTimerSeconds] = useState(25 * 60);
@@ -229,6 +233,15 @@ function LandingPage() {
           </nav>
 
           <div className="landing-nav-actions">
+            <button
+              type="button"
+              className="ws-icon-btn"
+              onClick={toggleTheme}
+              title={`Switch to ${isDark ? 'light' : 'dark'} theme`}
+              aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`}
+            >
+              {isDark ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
             {isAuthenticated ? (
               <Link to="/dashboard">
                 <Button variant="primary" size="sm">

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
 import {
   Search,
   Plus,
@@ -9,8 +9,12 @@ import {
   Pencil,
   Trash2,
   AlertCircle,
+  AlertTriangle,
   CheckSquare,
+  Clock,
   Download,
+  FolderKanban,
+  Hash,
   Play,
 } from 'lucide-react';
 import {
@@ -21,17 +25,21 @@ import {
   Spinner,
 } from '../components/common';
 import TaskFormModal from '../components/tasks/TaskFormModal';
+import TaskDetailDrawer from '../components/tasks/TaskDetailDrawer';
 import useDebounce from '../hooks/useDebounce';
 import {
   deleteTask,
   fetchTasks,
   updateTask,
 } from '../services/taskService';
+import { fetchCurrentWorkspace } from '../services/workspaceService';
 import { useToast } from '../context/ToastContext';
 import { exportTasksToCSV } from '../utils/exportCsv';
 import {
+  TASK_CATEGORIES,
   TASK_STATUSES,
   formatDueDate,
+  getBlockingDependencies,
   isTaskOverdue,
 } from '../utils/taskHelpers';
 
@@ -50,17 +58,26 @@ const PRIORITY_BORDER_CLASS = {
 function MyTasksPage() {
   const toast = useToast();
   const { startFocus } = useOutletContext() || {};
+  const [searchParams] = useSearchParams();
 
   const [tasks, setTasks] = useState([]);
   const [total, setTotal] = useState(0);
+  const [availableCategories, setAvailableCategories] = useState(TASK_CATEGORIES);
+  const [availableTags, setAvailableTags] = useState([]);
+  const [workspaceMembers, setWorkspaceMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState('');
 
   // Filters & View State
-  const [searchInput, setSearchInput] = useState('');
+  const [searchInput, setSearchInput] = useState(
+    () => searchParams.get('search') || ''
+  );
   const debouncedSearch = useDebounce(searchInput, 300);
   const [priorityFilter, setPriorityFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [tagFilter, setTagFilter] = useState('');
+  const [assigneeFilter, setAssigneeFilter] = useState('');
   const [sortBy, setSortBy] = useState('-createdAt');
   const [viewMode, setViewMode] = useState('board');
 
@@ -68,9 +85,10 @@ function MyTasksPage() {
   const [draggedTaskId, setDraggedTaskId] = useState(null);
   const [dragOverStatus, setDragOverStatus] = useState(null);
 
-  // Modal States
+  // Modal & Drawer States
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
+  const [detailTask, setDetailTask] = useState(null);
   const [deletingTask, setDeletingTask] = useState(null);
   const [deletingBusy, setDeletingBusy] = useState(false);
 
@@ -82,11 +100,25 @@ function MyTasksPage() {
         search: debouncedSearch,
         priority: priorityFilter,
         status: statusFilter,
+        category: categoryFilter,
+        tag: tagFilter,
+        assignee: assigneeFilter,
         sortBy,
         limit: 100,
       });
-      setTasks(data.tasks || []);
-      setTotal(data.total ?? (data.tasks?.length || 0));
+      const fetchedTasks = data.tasks || [];
+      setTasks(fetchedTasks);
+      setTotal(data.total ?? fetchedTasks.length);
+
+      const mergedCats = Array.from(
+        new Set([...TASK_CATEGORIES, ...(data.filters?.categories || [])])
+      );
+      setAvailableCategories(mergedCats);
+      setAvailableTags(data.filters?.tags || []);
+
+      setDetailTask((prev) =>
+        prev ? fetchedTasks.find((t) => t._id === prev._id) || prev : null
+      );
     } catch (error) {
       setFetchError(
         error.response?.data?.message || 'Unable to load your tasks.'
@@ -94,7 +126,28 @@ function MyTasksPage() {
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearch, priorityFilter, statusFilter, sortBy]);
+  }, [
+    debouncedSearch,
+    priorityFilter,
+    statusFilter,
+    categoryFilter,
+    tagFilter,
+    assigneeFilter,
+    sortBy,
+  ]);
+
+  useEffect(() => {
+    const querySearch = searchParams.get('search');
+    if (querySearch !== null && querySearch !== searchInput) {
+      setSearchInput(querySearch);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    fetchCurrentWorkspace()
+      .then((res) => setWorkspaceMembers(res.workspace?.members || []))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     loadTasks();
@@ -125,6 +178,16 @@ function MyTasksPage() {
     setFormModalOpen(true);
   };
 
+  const handleTaskUpdatedInline = (updatedTask) => {
+    if (!updatedTask?._id) return;
+    setTasks((prev) =>
+      prev.map((item) => (item._id === updatedTask._id ? updatedTask : item))
+    );
+    setDetailTask((prev) =>
+      prev?._id === updatedTask._id ? updatedTask : prev
+    );
+  };
+
   const handleStatusChange = async (taskId, nextStatus) => {
     const previousTasks = tasks;
     setTasks((prev) =>
@@ -135,9 +198,7 @@ function MyTasksPage() {
 
     try {
       const data = await updateTask(taskId, { status: nextStatus });
-      setTasks((prev) =>
-        prev.map((item) => (item._id === taskId ? data.task : item))
-      );
+      handleTaskUpdatedInline(data.task);
       toast.success(`Moved to ${nextStatus}`);
     } catch (error) {
       setTasks(previousTasks);
@@ -153,12 +214,13 @@ function MyTasksPage() {
     try {
       await deleteTask(deletingTask._id);
       toast.success('Task deleted successfully');
+      if (detailTask?._id === deletingTask._id) {
+        setDetailTask(null);
+      }
       setDeletingTask(null);
       loadTasks();
     } catch (error) {
-      toast.error(
-        error.response?.data?.message || 'Failed to delete task'
-      );
+      toast.error(error.response?.data?.message || 'Failed to delete task');
     } finally {
       setDeletingBusy(false);
     }
@@ -168,11 +230,19 @@ function MyTasksPage() {
     setSearchInput('');
     setPriorityFilter('');
     setStatusFilter('');
+    setCategoryFilter('');
+    setTagFilter('');
+    setAssigneeFilter('');
     setSortBy('-createdAt');
   };
 
   const hasActiveFilters = Boolean(
-    searchInput || priorityFilter || statusFilter
+    searchInput ||
+      priorityFilter ||
+      statusFilter ||
+      categoryFilter ||
+      tagFilter ||
+      assigneeFilter
   );
 
   const visibleColumns = statusFilter
@@ -185,7 +255,7 @@ function MyTasksPage() {
         <div>
           <h2 className="tasks-heading">My Tasks</h2>
           <p className="tasks-subheading">
-            Manage priorities, track status transitions, and hit every deadline.
+            Click any card to inspect dependencies, subtasks, tags, and time logs.
           </p>
         </div>
         <span className="kbd-badge">{total} total</span>
@@ -199,7 +269,7 @@ function MyTasksPage() {
             <input
               type="search"
               className="form-control"
-              placeholder="Search tasks by title or description..."
+              placeholder="Search title, category, or tags..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               aria-label="Search tasks"
@@ -234,6 +304,55 @@ function MyTasksPage() {
 
           <select
             className="form-control filter-select"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label="Filter by category"
+          >
+            <option value="">All Categories</option>
+            {availableCategories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+
+          {availableTags.length > 0 && (
+            <select
+              className="form-control filter-select"
+              value={tagFilter}
+              onChange={(e) => setTagFilter(e.target.value)}
+              aria-label="Filter by tag"
+            >
+              <option value="">All Tags</option>
+              {availableTags.map((tag) => (
+                <option key={tag} value={tag}>
+                  #{tag}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {workspaceMembers.length > 0 && (
+            <select
+              className="form-control filter-select"
+              value={assigneeFilter}
+              onChange={(e) => setAssigneeFilter(e.target.value)}
+              aria-label="Filter by assignee"
+            >
+              <option value="">All Assignees</option>
+              <option value="unassigned">Unassigned</option>
+              {workspaceMembers
+                .filter((m) => m.user)
+                .map((m) => (
+                  <option key={m.user._id} value={m.user._id}>
+                    {m.user.name}
+                  </option>
+                ))}
+            </select>
+          )}
+
+          <select
+            className="form-control filter-select"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
             aria-label="Sort tasks"
@@ -243,6 +362,7 @@ function MyTasksPage() {
             <option value="dueDate">Due Date (Soonest)</option>
             <option value="-dueDate">Due Date (Latest)</option>
             <option value="-priority">Priority (High &rarr; Low)</option>
+            <option value="-estimatedHours">Est. Hours (High &rarr; Low)</option>
           </select>
         </div>
 
@@ -375,7 +495,9 @@ function MyTasksPage() {
                 </div>
 
                 {columnTasks.length === 0 ? (
-                  <div className="kanban-col-empty">No {status.toLowerCase()} tasks</div>
+                  <div className="kanban-col-empty">
+                    No {status.toLowerCase()} tasks
+                  </div>
                 ) : (
                   columnTasks.map((task) => {
                     const overdue = isTaskOverdue(task);
@@ -390,10 +512,14 @@ function MyTasksPage() {
                       subtasks.length > 0
                         ? Math.round((doneSubtasks / subtasks.length) * 100)
                         : 0;
+                    const blockingDeps = getBlockingDependencies(task);
+                    const tags = Array.isArray(task.tags) ? task.tags : [];
+
                     return (
                       <article
                         key={task._id}
                         draggable
+                        onClick={() => setDetailTask(task)}
                         onDragStart={(e) => {
                           setDraggedTaskId(task._id);
                           e.dataTransfer.setData('text/plain', task._id);
@@ -403,10 +529,28 @@ function MyTasksPage() {
                           setDraggedTaskId(null);
                           setDragOverStatus(null);
                         }}
-                        className={`task-card ${
+                        className={`task-card task-card-clickable ${
                           PRIORITY_BORDER_CLASS[task.priority] || ''
                         } ${isDragging ? 'task-card-dragging' : ''}`}
                       >
+                        <div className="task-card-badges-row">
+                          <span className="category-chip">
+                            <FolderKanban size={11} />
+                            <span>{task.category || 'General'}</span>
+                          </span>
+                          {blockingDeps.length > 0 && (
+                            <span
+                              className="blocked-pill"
+                              title={`Blocked by ${blockingDeps
+                                .map((d) => d.title)
+                                .join(', ')}`}
+                            >
+                              <AlertTriangle size={11} />
+                              <span>Blocked</span>
+                            </span>
+                          )}
+                        </div>
+
                         <div className="task-card-top">
                           <h3 className="task-card-title">{task.title}</h3>
                           <Badge label={task.priority} />
@@ -414,6 +558,22 @@ function MyTasksPage() {
 
                         {task.description && (
                           <p className="task-card-desc">{task.description}</p>
+                        )}
+
+                        {tags.length > 0 && (
+                          <div className="tag-list">
+                            {tags.slice(0, 3).map((tag) => (
+                              <span key={tag} className="tag-chip font-mono">
+                                <Hash size={10} />
+                                <span>{tag}</span>
+                              </span>
+                            ))}
+                            {tags.length > 3 && (
+                              <span className="kbd-badge font-mono">
+                                +{tags.length - 3}
+                              </span>
+                            )}
+                          </div>
                         )}
 
                         {subtasks.length > 0 && (
@@ -445,9 +605,38 @@ function MyTasksPage() {
                               {overdue ? ' • Overdue' : ''}
                             </span>
                           </span>
+
+                          {(task.estimatedHours > 0 || task.actualHours > 0) && (
+                            <span className="task-due font-mono">
+                              <Clock size={12} />
+                              <span>
+                                {task.actualHours || 0}/{task.estimatedHours || 0}h
+                              </span>
+                            </span>
+                          )}
+
+                          {task.assignee?.name && (
+                            <span
+                              className="assignee-chip"
+                              title={`Assigned to ${task.assignee.name}`}
+                            >
+                              <span className="assignee-dot">
+                                {task.assignee.name
+                                  .trim()
+                                  .split(/\s+/)
+                                  .slice(0, 2)
+                                  .map((p) => p[0]?.toUpperCase())
+                                  .join('')}
+                              </span>
+                              <span>{task.assignee.name.split(/\s+/)[0]}</span>
+                            </span>
+                          )}
                         </div>
 
-                        <div className="task-card-footer">
+                        <div
+                          className="task-card-footer"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <select
                             className="status-mini-select"
                             value={task.status}
@@ -506,8 +695,10 @@ function MyTasksPage() {
             <thead>
               <tr>
                 <th>Task</th>
+                <th>Category &amp; Tags</th>
                 <th>Priority</th>
                 <th>Status</th>
+                <th>Hours</th>
                 <th>Due Date</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
@@ -515,28 +706,63 @@ function MyTasksPage() {
             <tbody>
               {tasks.map((task) => {
                 const overdue = isTaskOverdue(task);
+                const blockingDeps = getBlockingDependencies(task);
                 return (
                   <tr key={task._id}>
                     <td>
-                      <div className="table-task-title">{task.title}</div>
-                      {task.description && (
-                        <div className="table-task-desc">{task.description}</div>
-                      )}
-                      {Array.isArray(task.subtasks) &&
-                        task.subtasks.length > 0 && (
-                          <div
-                            className="font-mono"
-                            style={{
-                              fontSize: '0.72rem',
-                              color: 'var(--accent-mint)',
-                              marginTop: '0.2rem',
-                            }}
-                          >
-                            &#10003;{' '}
-                            {task.subtasks.filter((s) => s.completed).length}/
-                            {task.subtasks.length} subtasks
+                      <button
+                        type="button"
+                        className="table-task-trigger"
+                        onClick={() => setDetailTask(task)}
+                      >
+                        <div className="table-task-title">
+                          {task.title}
+                          {blockingDeps.length > 0 && (
+                            <span
+                              className="blocked-pill"
+                              style={{ marginLeft: '0.5rem' }}
+                            >
+                              Blocked
+                            </span>
+                          )}
+                        </div>
+                        {task.description && (
+                          <div className="table-task-desc">
+                            {task.description}
                           </div>
                         )}
+                        {Array.isArray(task.subtasks) &&
+                          task.subtasks.length > 0 && (
+                            <div
+                              className="font-mono"
+                              style={{
+                                fontSize: '0.72rem',
+                                color: 'var(--accent-mint)',
+                                marginTop: '0.2rem',
+                              }}
+                            >
+                              &#10003;{' '}
+                              {task.subtasks.filter((s) => s.completed).length}/
+                              {task.subtasks.length} subtasks
+                            </div>
+                          )}
+                      </button>
+                    </td>
+                    <td>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                        <span className="category-chip" style={{ width: 'fit-content' }}>
+                          {task.category || 'General'}
+                        </span>
+                        {Array.isArray(task.tags) && task.tags.length > 0 && (
+                          <div className="tag-list">
+                            {task.tags.slice(0, 2).map((tag) => (
+                              <span key={tag} className="tag-chip font-mono">
+                                #{tag}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </td>
                     <td>
                       <Badge label={task.priority} />
@@ -556,6 +782,9 @@ function MyTasksPage() {
                           </option>
                         ))}
                       </select>
+                    </td>
+                    <td className="font-mono" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                      {task.actualHours || 0}h / {task.estimatedHours || 0}h
                     </td>
                     <td>
                       <span
@@ -607,11 +836,23 @@ function MyTasksPage() {
         </div>
       )}
 
+      {/* Slide-Over Task Detail Drawer */}
+      <TaskDetailDrawer
+        task={detailTask}
+        isOpen={Boolean(detailTask)}
+        onClose={() => setDetailTask(null)}
+        onTaskUpdated={handleTaskUpdatedInline}
+        onEdit={handleOpenEdit}
+        onDelete={setDeletingTask}
+        onStartFocus={(task) => startFocus?.(task)}
+      />
+
       {/* Create / Edit Modal */}
       <TaskFormModal
         isOpen={formModalOpen}
         onClose={() => setFormModalOpen(false)}
         initialTask={editingTask}
+        availableTasks={tasks}
         onSaved={() => loadTasks()}
       />
 

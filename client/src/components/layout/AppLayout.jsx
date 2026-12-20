@@ -7,11 +7,16 @@ import FocusTimer from '../tasks/FocusTimer';
 
 const PAGE_TITLES = {
   '/dashboard': 'Dashboard',
+  '/projects': 'Projects',
+  '/team': 'Team & Roles',
+  '/verify-email': 'Verify Email',
   '/tasks': 'My Tasks',
   '/add-task': 'Add Task',
   '/tasks/new': 'Add Task',
-  '/calendar': 'Calendar',
-  '/analytics': 'Analytics',
+  '/calendar': 'Calendar & Timeline',
+  '/timesheets': 'Time Tracking & Timesheets',
+  '/analytics': 'Analytics & Reports',
+  '/ai-assistant': 'AI Productivity Assistant',
   '/profile': 'Profile & Settings',
 };
 
@@ -23,7 +28,9 @@ function AppLayout() {
 
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const title = PAGE_TITLES[pathname] || 'Workspace';
+  const title = pathname.startsWith('/projects/')
+    ? 'Project Workspace'
+    : PAGE_TITLES[pathname] || 'Workspace';
 
   useEffect(() => {
     const handleShortcut = (event) => {
@@ -75,7 +82,11 @@ function AppLayout() {
 
   return (
     <div className="app-shell">
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+      />
       <div className="app-main">
         <Topbar
           title={title}

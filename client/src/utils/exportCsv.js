@@ -21,8 +21,12 @@ export const exportTasksToCSV = (
   const headers = [
     'Title',
     'Description',
+    'Category',
+    'Tags',
     'Priority',
     'Status',
+    'Estimated Hours',
+    'Actual Hours',
     'Due Date',
     'Created At',
   ];
@@ -30,8 +34,12 @@ export const exportTasksToCSV = (
   const rows = tasks.map((task) => [
     escapeCsvCell(task.title),
     escapeCsvCell(task.description || ''),
+    escapeCsvCell(task.category || 'General'),
+    escapeCsvCell(Array.isArray(task.tags) ? task.tags.join('; ') : ''),
     escapeCsvCell(task.priority || 'Medium'),
     escapeCsvCell(task.status || 'Pending'),
+    escapeCsvCell(task.estimatedHours ?? 0),
+    escapeCsvCell(task.actualHours ?? 0),
     escapeCsvCell(formatCsvDate(task.dueDate)),
     escapeCsvCell(formatCsvDate(task.createdAt)),
   ]);

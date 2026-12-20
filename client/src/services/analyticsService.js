@@ -5,7 +5,9 @@ export const fetchDashboardStats = async () => {
   return data;
 };
 
-export const fetchAnalyticsOverview = async () => {
-  const { data } = await api.get('/analytics/overview');
+export const fetchAnalyticsOverview = async (range = '7d') => {
+  const { data } = await api.get('/analytics/overview', {
+    params: { range },
+  });
   return data;
 };

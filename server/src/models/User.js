@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcrypt';
 
+const USER_ROLES = ['Admin', 'Manager', 'Member'];
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -30,6 +32,42 @@ const userSchema = new mongoose.Schema(
     avatar: {
       type: String,
       default: '',
+    },
+    role: {
+      type: String,
+      enum: {
+        values: USER_ROLES,
+        message: 'Role must be Admin, Manager, or Member',
+      },
+      default: 'Admin',
+    },
+    isEmailVerified: {
+      type: Boolean,
+      default: false,
+    },
+    verificationCode: {
+      type: String,
+      select: false,
+      default: null,
+    },
+    verificationCodeExpire: {
+      type: Date,
+      select: false,
+      default: null,
+    },
+    preferences: {
+      emailNotifications: {
+        type: Boolean,
+        default: true,
+      },
+      deadlineReminders: {
+        type: Boolean,
+        default: true,
+      },
+      assignmentAlerts: {
+        type: Boolean,
+        default: true,
+      },
     },
     resetCode: {
       type: String,
@@ -67,4 +105,5 @@ userSchema.methods.matchPassword = async function matchPassword(
 
 const User = mongoose.model('User', userSchema);
 
+export { USER_ROLES };
 export default User;

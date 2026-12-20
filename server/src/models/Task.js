@@ -2,6 +2,15 @@ import mongoose from 'mongoose';
 
 const TASK_PRIORITIES = ['Low', 'Medium', 'High'];
 const TASK_STATUSES = ['Pending', 'In Progress', 'Completed'];
+const TASK_CATEGORIES = [
+  'General',
+  'Engineering',
+  'Design',
+  'Product',
+  'Marketing',
+  'Operations',
+  'Personal',
+];
 
 const subtaskSchema = new mongoose.Schema(
   {
@@ -60,6 +69,91 @@ const taskSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    category: {
+      type: String,
+      trim: true,
+      maxlength: [40, 'Category must be at most 40 characters'],
+      default: 'General',
+    },
+    tags: {
+      type: [String],
+      default: [],
+    },
+    estimatedHours: {
+      type: Number,
+      min: [0, 'Estimated hours cannot be negative'],
+      max: [1000, 'Estimated hours must be at most 1000'],
+      default: 0,
+    },
+    actualHours: {
+      type: Number,
+      min: [0, 'Actual hours cannot be negative'],
+      max: [1000, 'Actual hours must be at most 1000'],
+      default: 0,
+    },
+    dependencies: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Task',
+      },
+    ],
+    assignee: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true,
+    },
+    project: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Project',
+      default: null,
+      index: true,
+    },
+    columnId: {
+      type: String,
+      trim: true,
+      maxlength: 40,
+      default: '',
+    },
+    order: {
+      type: Number,
+      default: 0,
+    },
+    attachments: {
+      type: [
+        new mongoose.Schema(
+          {
+            name: {
+              type: String,
+              required: true,
+              trim: true,
+              maxlength: 120,
+            },
+            url: {
+              type: String,
+              required: true,
+              trim: true,
+              maxlength: 250000,
+            },
+            size: {
+              type: Number,
+              default: 0,
+            },
+            type: {
+              type: String,
+              trim: true,
+              default: 'link',
+            },
+            addedAt: {
+              type: Date,
+              default: Date.now,
+            },
+          },
+          { _id: true }
+        ),
+      ],
+      default: [],
+    },
     subtasks: {
       type: [subtaskSchema],
       default: [],
@@ -72,8 +166,11 @@ const taskSchema = new mongoose.Schema(
 
 taskSchema.index({ user: 1, status: 1 });
 taskSchema.index({ user: 1, dueDate: 1 });
+taskSchema.index({ user: 1, category: 1 });
+taskSchema.index({ project: 1, columnId: 1, order: 1 });
+taskSchema.index({ assignee: 1, status: 1 });
 
 const Task = mongoose.model('Task', taskSchema);
 
-export { TASK_PRIORITIES, TASK_STATUSES };
+export { TASK_PRIORITIES, TASK_STATUSES, TASK_CATEGORIES };
 export default Task;
