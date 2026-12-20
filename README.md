@@ -1,231 +1,239 @@
-# TaskFlow 2.0 – Smart Project Management & Team Collaboration SaaS Platform
+# TaskFlow 2.0 — AI-Powered Smart Task Management System
 
-## Live Deployment Links
+**An enterprise-grade MERN SaaS project management, real-time collaboration, and AI productivity platform.**  
+Plan sprints with Gemini AI, execute on drag-and-drop Kanban boards, track live billable hours, and ship faster across desktop, tablet, and mobile.
 
-* **Live App (Frontend — Vercel):** https://smart-task-management-system-omega.vercel.app/
-* **Live API (Backend — Render):** https://smart-task-management-system-la45.onrender.com
+[![React](https://img.shields.io/badge/React-18.3-61DAFB?style=flat-square&logo=react&logoColor=07080A)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-6.0-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Node.js](https://img.shields.io/badge/Node.js-22.x-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Express.js](https://img.shields.io/badge/Express.js-4.x-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?style=flat-square&logo=mongodb&logoColor=white)](https://www.mongodb.com/atlas)
+[![Gemini AI](https://img.shields.io/badge/Gemini_AI-gemini--3.5--flash--lite-00E5A3?style=flat-square&logo=googlegemini&logoColor=07080A)](https://ai.google.dev/)
+[![Playwright](https://img.shields.io/badge/Playwright-E2E_Verified-2EAD33?style=flat-square&logo=playwright&logoColor=white)](https://playwright.dev/)
+[![Vercel](https://img.shields.io/badge/Frontend-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://smart-task-management-system-omega.vercel.app)
+[![Render](https://img.shields.io/badge/API-Render-46E3B7?style=flat-square&logo=render&logoColor=07080A)](https://smart-task-management-system-la45.onrender.com/api/health)
+
+---
+
+## Live Deployment
+
+* **Live Web App (Vercel):** https://smart-task-management-system-omega.vercel.app
+* **Live REST & Socket.io API (Render):** https://smart-task-management-system-la45.onrender.com
 * **API Health Check:** https://smart-task-management-system-la45.onrender.com/api/health
+* **Instant Demo Login:** Click **`⚡ Instant Demo Workspace (No Sign-Up)`** on `/login` to explore a pre-seeded workspace immediately.
 
-> **Note:** The backend is hosted on Render's free tier, so the first API request after 15 minutes of inactivity may take ~30–40 seconds to wake up.
-
-## 1. Project Name & Description
-
-**TaskFlow 2.0** is a full-stack MERN SaaS project management, time-tracking, and team collaboration platform built with modern JavaScript (ES6+ / ESM) and dual **Obsidian Bento (Dark)** & **Commercial Slate (Light)** themes.
-
-### Practical Problem Solved
-Teams and builders frequently split work across disconnected task lists, project docs, time trackers, and spreadsheets. TaskFlow 2.0 unifies workspace RBAC teams, multi-column project Kanban boards, task dependencies, real-time Socket.io collaboration (`@mentions`, comments, persistent notifications), multi-view calendars, live timesheets, productivity reports (CSV + PDF), and an integration-ready server-side AI productivity assistant inside one cohesive platform.
+> **Note:** The backend runs on Render's free tier, so the first API call after 15 minutes of inactivity may take ~30–40 seconds to cold-start.
 
 ---
 
-## 2. Features & Functionality
+## Key Features
 
-* **Authentication, Email Verification & Workspace RBAC (`/register`, `/login`, `/forgot-password`, `/verify-email`, `/team`):**
-  * JWT (`jsonwebtoken`) Bearer authentication with `bcrypt` password hashing and `express-rate-limit` brute-force protection.
-  * 6-digit SHA-256 Forgot/Reset Password & Email Verification flows backed by Nodemailer SMTP (`EMAIL_*`) with graceful fallback when SMTP is unconfigured.
-  * **Role-Based Access Control (`Admin`, `Manager`, `Member`)** enforced server-side via `authorizeRoles`, with workspace invitations, role management, and Member Workload & Productivity dashboards.
-  * 1-Click **Instant Recruiter Demo** login (`POST /api/auth/demo-login`) seeding a realistic workspace.
-* **Project Management & Custom Kanban (`/projects`, `/projects/:id`):**
-  * Full Project CRUD with status (`Planning`, `Active`, `On Hold`, `Completed`), priority, color accents, date ranges, custom Kanban workflow columns (add/rename/delete), milestones, project documents, **Discussions** (`@mentions`), and **Activity History**.
-* **Advanced Task Management & Slide-Over Inspector (`/tasks`, `/add-task`):**
-  * Native HTML5 Drag-and-Drop Kanban + Compact List table, tags, categories, **task dependencies** (with blocked indicators), **estimated vs. actual hours**, file/link attachments, and checklists/subtasks (`PATCH /api/tasks/:id/subtasks/:subtaskId`).
-  * Slide-over `TaskDetailDrawer` with 1-click inline subtask toggling, quick `+0.5h` hour logging, attachments, and live comments.
-  * Filter by search, status, priority, category, tag, and assignee; sort by newest, due date, priority, or estimated hours.
-* **Multi-View Calendar & Timeline (`/calendar`):**
-  * Switch across **Monthly**, **Weekly**, **Daily**, and **Project Timeline** views displaying both task deadlines and project milestones with inline toggling.
-* **Real-Time Collaboration & Notification Center (`Socket.io`):**
-  * JWT-authenticated Socket.io rooms (`user:<id>`, `workspace:<id>`, `project:<id>`) pushing real-time assignment alerts, `@mention` notifications, comments, and Kanban sync.
-  * Topbar **Notification Center** combining persistent notifications (`Updates` tab with unread badge, mark-read, mark-all-read, dismiss) and upcoming/overdue `Deadlines`.
-* **Time Tracking & Timesheets (`/timesheets` + Floating `FocusTimer`):**
-  * Live MongoDB time tracker (`POST /api/time/start` & `/stop`), manual time entry logging, automatic `task.actualHours` synchronization, billable tracking, and filterable team/personal timesheets.
-  * Dual-mode floating `FocusTimer` supporting Pomodoro countdowns (with Web Audio chime) and live database time tracking.
-* **Analytics, Reports & Exports (`/analytics`):**
-  * **Weekly (7d)**, **Monthly (30d)**, and **Quarterly (90d)** reporting windows with Status Donut, Priority Breakdown, Velocity Bar Chart, **Project Performance**, **Estimated vs. Actual Hours**, and **Team Productivity** (on-time delivery rate & tracked hours).
-  * Paginated full **CSV Export** and print-ready **PDF Report Export**.
 * **AI Productivity Assistant (`/ai-assistant`):**
-  * Server-side integration for **Google Gemini** (`GEMINI_API_KEY`) or **OpenAI** (`OPENAI_API_KEY`) with Natural Language → Task parsing, AI Project Planner, and Workspace Insights & Risk Detection—plus an honest Integration-Ready setup state when no API key is set.
-* **Global Search, Keyboard Shortcuts & Dual Theme:**
-  * `Ctrl + K` / `Cmd + K` searches live Tasks, Projects, Team Members, and pages (`N` creates a task, `?` opens shortcuts help), with instant **Obsidian Dark / Commercial Light** switching across every chart and view.
+  * **Natural Language → Task:** Converts plain-English deliverables into structured tasks (title, description, priority, due date, category, estimated hours, subtasks, and AI rationale) powered by **Google Gemini (`gemini-3.5-flash-lite`)** over server-side REST (`v1beta`) with OpenAI fallback and a 25s `AbortController` timeout.
+  * **AI Project Planner & Risk Detector:** Generates multi-milestone project roadmaps and analyzes real MongoDB workspace tasks for overdue, blocked, or over-estimated risks.
+* **Project & Kanban Task Management (`/projects`, `/tasks`, `/add-task`):**
+  * Project CRUD with custom Kanban workflow columns, milestones, document links, discussions (`@mentions`), and activity logs.
+  * Native HTML5 Drag-and-Drop Kanban board + Compact List view, inline checklists/subtasks, task dependencies with blocked indicators, tags, categories, and a slide-over `TaskDetailDrawer`.
+* **Multi-View Calendar & Timeline (`/calendar`):**
+  * Switch cleanly between **Monthly**, **Weekly**, **Daily**, and **Project Timeline** views displaying task deadlines and project milestones.
+* **Time Tracking & Timesheets (`/timesheets` + `FocusTimer`):**
+  * Live MongoDB work timer (`start`/`stop` synced to `task.actualHours`), manual time logging, billable flags, and a floating Pomodoro focus timer with Web Audio chime.
+* **Analytics & Exports (`/analytics`):**
+  * Weekly (`7d`), Monthly (`30d`), and Quarterly (`90d`) reporting with SVG donut/velocity charts, Project Performance, Estimated vs. Actual Hours, Team Productivity, **CSV Export**, and **PDF Report Export**.
+* **Authentication, RBAC Teams & Real-Time Collaboration (`/team`, `/profile`):**
+  * JWT Bearer authentication, `bcrypt` hashing, OTP email verification & password reset, Role-Based Access Control (`Admin`, `Manager`, `Member`), `Socket.io` live notifications, and profile avatar upload.
+* **Dual Theme & Full Mobile/Tablet Responsiveness:**
+  * Instant **Obsidian Dark / Commercial Light** theme switching (`data-theme`), global `Ctrl + K` Command Palette, and zero-overflow responsive layouts (`320px–767px` mobile drawer + `768px–1024px` tablet grids).
 
 ---
 
-## 3. Technologies Used
+## Architecture Overview
 
-| Layer | Technology | Purpose |
-| :--- | :--- | :--- |
-| **Database** | MongoDB Atlas & Mongoose | Cloud NoSQL storage for Users, Workspaces, Projects, Tasks, TimeEntries, Comments, Notifications & ActivityLogs |
-| **Backend** | Node.js, Express.js (ES6+ ESM), Socket.io | MVC REST API, real-time WebSockets, Helmet security, NoSQL key sanitization, CORS & rate limiting |
-| **Auth & Mail** | JWT (`jsonwebtoken`), `bcrypt`, `nodemailer` | Stateless auth, salted password hashes, SMTP verification/invites with safe fallback |
-| **AI Integration** | Server-side `fetch` (Gemini / OpenAI) | Structured JSON generation without exposing API keys to client |
-| **Frontend** | React.js 18, Vite (route lazy loading), React Router v6 | Modular SPA with `AuthContext`, `ThemeContext`, `SocketContext`, `ToastContext` |
-| **HTTP & Realtime** | Axios & `socket.io-client` | JWT request/401 interceptors + auto-reconnecting live rooms |
-| **Styling & Icons** | HTML5, Modular CSS3 (`tokens`, `base`, `layout`, `pages`), Lucide React | Dark/Light CSS custom properties, responsive layouts, theme-aware SVG charts |
+```mermaid
+flowchart LR
+    Client["React 18 + Vite SPA<br/>(Vercel Edge CDN)<br/>Axios • Socket.io Client"]
+    API["Node.js + Express REST API<br/>+ Socket.io Server (Render)<br/>JWT Auth • RBAC • Rate Limit"]
+    DB[("MongoDB Atlas<br/>Mongoose Models & Indexes")]
+    AI["Google Gemini REST API (v1beta)<br/>gemini-3.5-flash-lite<br/>(25s Timeout + 400 Fallback)"]
 
----
+    Client <-->|"HTTPS JSON + WebSockets"| API
+    API <-->|"Mongoose ODM"| DB
+    API <-->|"Server-Side fetch (API Key Protected)"| AI
+```
 
-## 4. Application Architecture
-
-### Folder Structure
+### Repository Structure
 
 ```text
 TaskFlow/
-  client/
-    src/
-      components/
-        common/         # Badge, Button, Card, CommandPalette (Global Search), EmptyState, Input, Modal, ProtectedRoute, Select, ShortcutsModal, Spinner
-        layout/         # AppLayout, AuthBrandPane, Sidebar, Topbar (Notification Center + Theme Toggle)
-        tasks/          # FocusTimer, TaskComments (@Mentions), TaskDetailDrawer, TaskFormFields, TaskFormModal
-      context/          # AuthContext.jsx, SocketContext.jsx, ThemeContext.jsx, ToastContext.jsx
-      hooks/            # useDebounce.js
-      pages/            # LandingPage, RegisterPage, LoginPage, ForgotPasswordPage, VerifyEmailPage, DashboardPage, ProjectsPage, ProjectDetailPage, TeamPage, MyTasksPage, AddTaskPage, CalendarPage, TimesheetsPage, AnalyticsPage, AIAssistantPage, ProfilePage
-      services/         # api.js, authService.js, taskService.js, projectService.js, workspaceService.js, notificationService.js, commentService.js, timeService.js, analyticsService.js, aiService.js, userService.js
-      styles/           # tokens.css, base.css, layout.css, pages.css
-      utils/            # taskHelpers.js, exportCsv.js, exportPdf.js
-      App.jsx           # Route-level React.lazy code splitting + Providers
-      index.css
-      main.jsx
-    vercel.json         # SPA route rewrites for Vercel
-  server/
-    src/
-      config/           # db.js, socket.js
-      controllers/      # authController, taskController, projectController, workspaceController, notificationController, commentController, timeController, analyticsController, aiController, userController
-      middleware/       # authMiddleware, roleMiddleware, validateMiddleware, sanitizeMiddleware, errorMiddleware
-      models/           # User, Workspace, Project, Task, TimeEntry, Notification, Comment, ActivityLog
-      routes/           # authRoutes, taskRoutes, projectRoutes, workspaceRoutes, notificationRoutes, commentRoutes, timeRoutes, analyticsRoutes, aiRoutes, userRoutes
-      services/         # aiService.js
-      utils/            # ApiError, asyncHandler, collaboration, generateToken, sendEmail
-      server.js         # HTTP + Express + Socket.io server
-    tests/
-      e2e.test.js       # Full automated live E2E test suite
-  docs/
-    screenshots/
-    TaskFlow.postman_collection.json
+├── client/                     # React 18 + Vite frontend (Vercel)
+│   ├── e2e/                    # Playwright E2E specs (auth, workspace, ai-assistant, responsive)
+│   ├── src/
+│   │   ├── components/         # Reusable common UI, App Shell (Sidebar/Topbar), Task widgets
+│   │   ├── context/            # AuthContext, SocketContext, ThemeContext, ToastContext
+│   │   ├── pages/              # Route-lazy pages (Landing, Dashboard, Projects, Tasks, AI, Analytics...)
+│   │   ├── services/           # Axios API layer & service modules
+│   │   └── styles/             # Modular CSS3 tokens, base, layout, and responsive breakpoints
+│   ├── playwright.config.js    # Desktop Chrome & Mobile Chrome (390x844) E2E configuration
+│   └── vercel.json             # SPA route rewrite rules
+├── server/                     # Node.js + Express MVC backend (Render)
+│   ├── src/
+│   │   ├── config/             # MongoDB connection & Socket.io JWT setup
+│   │   ├── controllers/        # MVC route handlers
+│   │   ├── middleware/         # JWT protect, RBAC roles, validation, NoSQL sanitizer, error handler
+│   │   ├── models/             # User, Workspace, Project, Task, TimeEntry, Comment, Notification, ActivityLog
+│   │   ├── routes/             # Express REST routers with express-rate-limit
+│   │   ├── services/           # aiService.js (Gemini / OpenAI structured JSON integration)
+│   │   └── server.js           # HTTP + Express + Socket.io entrypoint
+│   └── tests/e2e.test.js       # Backend API integration suite
+├── docs/                       # Postman v2.1 collection
+├── screenshots/                # Live production UI captures (desktop & mobile)
+└── README.md
 ```
 
 ---
 
-## 5. Setup & Installation Instructions
+## Visual Showcase
 
-### Prerequisites
-* **Node.js** `v18+` (tested on `v22.20.0`) and **npm** `v9+`
-* **MongoDB Atlas** cluster (or MongoDB URI)
-* **Git**
+### Landing Page & Authentication
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <strong>Flagship Obsidian Bento Landing Page</strong><br/>
+      <img src="./screenshots/01-landing.png" alt="TaskFlow Landing Page" />
+    </td>
+    <td width="50%" align="center">
+      <strong>Login with Instant Demo &amp; Back to Home</strong><br/>
+      <img src="./screenshots/02-auth-login.png" alt="TaskFlow Login Page" />
+    </td>
+  </tr>
+</table>
+
+### Dashboard — Commercial Light Mode vs. Obsidian Dark Mode
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <strong>Light Mode Dashboard</strong><br/>
+      <img src="./screenshots/03-dashboard-light.png" alt="Dashboard Light Mode" />
+    </td>
+    <td width="50%" align="center">
+      <strong>Dark Mode Dashboard</strong><br/>
+      <img src="./screenshots/04-dashboard-dark.png" alt="Dashboard Dark Mode" />
+    </td>
+  </tr>
+</table>
+
+### Kanban Execution & Gemini AI Assistant
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <strong>Drag-and-Drop My Tasks Kanban Board</strong><br/>
+      <img src="./screenshots/05-my-tasks-kanban.png" alt="My Tasks Kanban Board" />
+    </td>
+    <td width="50%" align="center">
+      <strong>AI Assistant (<code>gemini-3.5-flash-lite</code> Live Preview)</strong><br/>
+      <img src="./screenshots/06-ai-assistant.png" alt="AI Productivity Assistant Preview" />
+    </td>
+  </tr>
+</table>
+
+### Analytics & Mobile Responsiveness (`390x844`)
+
+<table>
+  <tr>
+    <td width="68%" align="center">
+      <strong>Analytics &amp; Reporting Charts (Desktop)</strong><br/>
+      <img src="./screenshots/07-analytics.png" alt="Analytics and Reports" />
+    </td>
+    <td width="32%" align="center">
+      <strong>Mobile View (<code>390x844</code>)</strong><br/>
+      <img src="./screenshots/08-mobile-responsive.png" alt="Mobile Responsive Dashboard" />
+    </td>
+  </tr>
+</table>
+
+---
+
+## Automated E2E Testing (Playwright)
+
+Playwright tests run directly against the live production deployment across **Desktop Chrome (`1280x720`)** and **Mobile Chrome (`390x844`)**:
+
+| Test Suite | Desktop Chrome (`1280x720`) | Mobile Chrome (`390x844`) | Result |
+| :--- | :--- | :--- | :--- |
+| `client/e2e/auth.spec.js` | 3 passed (`3.4s`, `6.1s`, `7.0s`) | 3 passed (`3.9s`, `5.9s`, `7.4s`) | **6 passed / 0 failed** |
+| `client/e2e/workspace.spec.js` | 1 passed (`26.3s`) | 1 passed (`26.8s`) | **2 passed / 0 failed** |
+| `client/e2e/ai-assistant.spec.js` | 1 passed (`10.7s`) | 1 passed (`11.1s`) | **2 passed / 0 failed** |
+| `client/e2e/responsive.spec.js` | 2 passed (`3.3s`, `8.0s`) | 2 passed (`3.0s`, `7.0s`) | **4 passed / 0 failed** |
+| **Total** | **7 passed** | **7 passed** | **14 passed / 0 failed (`29.0s`)** |
+
+### Running Playwright Tests
+
+```bash
+cd client
+
+# Run headless E2E suite against production (or override with E2E_BASE_URL)
+npm run test:e2e
+
+# Interactive Playwright UI mode
+npm run test:e2e:ui
+
+# View HTML test report
+npm run test:e2e:report
+```
+
+---
+
+## Local Setup & Environment Variables
 
 ### 1. Clone & Install Dependencies
+
 ```bash
 git clone https://github.com/faizankhatib-ctrl/Smart-Task-Management-System.git
 cd TaskFlow
 
+# Install backend dependencies
 cd server && npm install
+
+# Install frontend dependencies
 cd ../client && npm install
 ```
 
 ### 2. Configure Environment Variables
-Copy `.env.example` to `.env` in both `server/` and `client/`:
 
-#### `server/.env` Variables (matches `server/.env.example`)
-| Variable | Required | Description |
+Create `server/.env` (from `server/.env.example`) and `client/.env` (from `client/.env.example`). **Never commit `.env` files.**
+
+| File | Variable | Example / Description |
 | :--- | :--- | :--- |
-| `PORT` | Yes (`5000`) | Express & Socket.io server port |
-| `NODE_ENV` | Yes | `development` or `production` |
-| `MONGO_URI` | Yes | MongoDB Atlas connection string |
-| `JWT_SECRET` | Yes | Long random secret key for JWT signing |
-| `JWT_EXPIRES_IN` | Yes (`7d`) | JWT token expiration |
-| `CLIENT_URL` | Yes | Comma-separated allowed CORS origins (e.g., Vercel URL + `http://localhost:5173`) |
-| `EMAIL_HOST` / `EMAIL_PORT` / `EMAIL_USER` / `EMAIL_PASS` | Optional | Nodemailer SMTP credentials (falls back cleanly when empty) |
-| `GEMINI_API_KEY` or `OPENAI_API_KEY` | Optional | Server-side AI Assistant provider key |
+| `server/.env` | `PORT` | `5000` |
+| `server/.env` | `NODE_ENV` | `development` or `production` |
+| `server/.env` | `MONGO_URI` | `mongodb+srv://<username>:<password>@<cluster>.mongodb.net/taskflow?retryWrites=true&w=majority` |
+| `server/.env` | `JWT_SECRET` | Long random secret string for JWT signing |
+| `server/.env` | `JWT_EXPIRES_IN` | `7d` |
+| `server/.env` | `CLIENT_URL` | `http://localhost:5173` (comma-separated for multiple allowed CORS origins) |
+| `server/.env` | `GEMINI_API_KEY` | Google Gemini API key (server-side only; optional) |
+| `server/.env` | `GEMINI_MODEL` | `gemini-3.5-flash-lite` (optional override; defaults to `gemini-3.5-flash-lite`) |
+| `client/.env` | `VITE_API_URL` | `http://localhost:5000/api` |
 
-#### `client/.env` Variables
-| Variable | Example Value | Description |
-| :--- | :--- | :--- |
-| `VITE_API_URL` | `http://localhost:5000/api` | Base URL for Axios & Socket.io |
-
----
-
-## 6. Instructions to Run & Test
+### 3. Run Locally
 
 ```bash
-# Terminal 1 — Backend + Socket.io
+# Terminal 1 — Backend API & Socket.io
 cd server
 npm run dev
 
-# Terminal 2 — Frontend
+# Terminal 2 — React + Vite Frontend
 cd client
 npm run dev
 ```
 
-Open **`http://localhost:5173`**.
-
-To run the full automated End-to-End test suite against the running backend:
-```bash
-cd server
-node tests/e2e.test.js
-```
-
-### Core API Endpoint Summary
-
-| Group | Base Path | Key Endpoints |
-| :--- | :--- | :--- |
-| **Health** | `/api/health` | `GET /` (API & MongoDB status) |
-| **Auth** | `/api/auth` | `POST /register`, `POST /login`, `POST /demo-login`, `GET /me`, `POST /forgot-password`, `POST /reset-password`, `POST /send-verification`, `POST /verify-email` |
-| **Tasks** | `/api/tasks` | `GET /`, `GET /:id`, `POST /`, `PUT /:id`, `PATCH /:id/subtasks/:subtaskId`, `DELETE /:id` |
-| **Projects** | `/api/projects` | `GET /`, `POST /`, `GET /:id`, `PUT /:id`, `DELETE /:id`, `/columns`, `/milestones`, `/documents` |
-| **Workspaces** | `/api/workspaces` | `GET /current`, `PUT /current`, `GET /current/workload`, `POST /current/invites`, `POST /invites/accept`, `PATCH /current/members/:memberId/role`, `DELETE /current/members/:memberId` |
-| **Collaboration** | `/api/notifications`, `/api/comments` | `GET /notifications`, `PATCH /notifications/read-all`, `GET /comments`, `POST /comments`, `GET /comments/activity` |
-| **Time Tracking** | `/api/time` | `GET /`, `GET /active`, `POST /start`, `POST /stop`, `POST /manual`, `DELETE /:id` |
-| **Analytics & AI** | `/api/analytics`, `/api/ai` | `GET /analytics/dashboard`, `GET /analytics/overview?range=7d|30d|90d`, `GET /ai/status`, `POST /ai/nl-to-task`, `POST /ai/plan-project`, `POST /ai/analyze-workspace` |
-| **Users** | `/api/users` | `GET /profile`, `PUT /profile`, `PUT /password` |
+Open **`http://localhost:5173`**. You can also import [`docs/TaskFlow.postman_collection.json`](docs/TaskFlow.postman_collection.json) into Postman or run `node tests/e2e.test.js` inside `server/`.
 
 ---
 
-## 7. Screenshots & Demonstration
+## Author
 
-* **Live Production App:** https://smart-task-management-system-omega.vercel.app/
-
-| Page | Screenshot |
-| :--- | :--- |
-| Landing Page | ![Landing Page](docs/screenshots/landing.png) |
-| Login Page | ![Login Page](docs/screenshots/login.png) |
-| Dashboard | ![Dashboard](docs/screenshots/dashboard.png) |
-| My Tasks (Board & List) | ![My Tasks](docs/screenshots/my-tasks.png) |
-| Calendar | ![Calendar](docs/screenshots/calendar.png) |
-| Analytics | ![Analytics](docs/screenshots/analytics.png) |
-| Profile & Settings | ![Profile](docs/screenshots/profile.png) |
-
----
-
-## 8. Testing, Security & Known Notes
-
-* **Automated E2E Suite:** [`server/tests/e2e.test.js`](server/tests/e2e.test.js) tests Health, Auth, Email Verification, Forgot/Reset Password, Tasks + Subtasks + Dependencies + Attachments, Cross-user Privacy (`404`), Projects + Custom Columns + Milestones + Documents, Workspaces + Invites + RBAC (`403`/`200`), Persistent Notifications + `@Mentions` Comments + Activity Logs, Live & Manual Time Tracking + `actualHours` sync, Range Analytics (`7d`/`30d`/`90d`), and AI status handling, cleaning up temporary records afterward.
-* **Postman Collection:** Import [`docs/TaskFlow.postman_collection.json`](docs/TaskFlow.postman_collection.json) (`v2.1`) to test all endpoints manually.
-* **Security Hardening:** Helmet headers, strict multi-origin CORS, JWT `protect`, `authorizeRoles` RBAC, `sanitizeRequest` NoSQL `$`/`.` key stripping, `express-rate-limit` on `/api`, `/api/auth`, and `/api/ai`, and non-production secret safety.
-* **AI Provider Requirement:** AI generation endpoints require `GEMINI_API_KEY` or `OPENAI_API_KEY` in `server/.env`; without a key, the UI shows an Integration-Ready setup state and returns `503` instead of fabricating outputs.
-
----
-
-## 9. AI Development Experience (Code0 VS Code Extension)
-
-> Fill in each activity below with your actual Code0 VS Code extension prompts, observations, and screenshots after running them in VS Code.
-
-### Activity 1 — Code Explanation
-* **Task:** `[e.g., Inspect authMiddleware.js JWT verification & User.js bcrypt pre-save hook]`
-* **How Code0 Helped:** `[Describe what Code0 explained about the code]`
-* **What I Independently Verified:** `[Describe how you verified it against Express/Mongoose behavior or Postman]`
-* **Final Outcome:** `[Summarize takeaway or screenshot reference]`
-
-### Activity 2 — Code Review
-* **Task:** `[e.g., Review taskController.js for user ownership isolation and edge cases]`
-* **How Code0 Helped:** `[Describe issues or suggestions Code0 flagged]`
-* **What I Independently Verified:** `[Describe cross-user Postman test or manual check you ran]`
-* **Final Outcome:** `[Summarize accepted/rejected changes]`
-
-### Activity 3 — Debugging
-* **Task:** `[e.g., Diagnose a date/timezone or API integration error]`
-* **How Code0 Helped:** `[Describe Code0's root-cause suggestion]`
-* **What I Independently Verified:** `[Describe how you reproduced and confirmed the fix in DevTools/Postman]`
-* **Final Outcome:** `[Summarize resolved bug]`
-
-### Activity 4 — Refactoring / Test Assistance
-* **Task:** `[e.g., Generate edge-case test payloads or review validation rules]`
-* **How Code0 Helped:** `[Describe Code0's refactoring/test suggestions]`
-* **What I Independently Verified:** `[Describe running the tests/build to verify behavior]`
-* **Final Outcome:** `[Summarize improvement]`
+**Faizan Khatib**  
+* **GitHub:** https://github.com/faizankhatib-ctrl  
+* **LinkedIn:** https://linkedin.com/in/faizankhatib
