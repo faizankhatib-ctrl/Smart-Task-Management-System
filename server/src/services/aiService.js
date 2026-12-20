@@ -7,7 +7,7 @@ const getAIStatus = () => {
     return {
       configured: true,
       provider: 'gemini',
-      model: process.env.GEMINI_MODEL?.trim() || 'gemini-2.0-flash',
+      model: process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash',
     };
   }
 
