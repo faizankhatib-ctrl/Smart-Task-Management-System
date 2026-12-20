@@ -40,11 +40,33 @@ test.describe('Authentication & Navigation Flows', () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
-  test('Registers a unique timestamped user and redirects to Dashboard', async ({
+  test('Registers a unique timestamped user, redirects to Dashboard, logs out, and logs back in', async ({
     page,
   }) => {
-    await registerUniqueUser(page);
+    const email = await registerUniqueUser(page);
     await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.locator('.kpi-grid')).toBeVisible({ timeout: 25000 });
+
+    // Open mobile drawer first if menu toggle is visible
+    const menuBtn = page.locator('button[aria-label="Open navigation menu"]');
+    if (await menuBtn.isVisible()) {
+      await menuBtn.click();
+      await expect(page.locator('aside.sidebar')).toHaveClass(/open/);
+    }
+
+    // Log out
+    await page
+      .locator('aside.sidebar')
+      .getByRole('button', { name: /Log out/i })
+      .click();
+    await expect(page).toHaveURL(/\/login$/);
+
+    // Log back in with newly registered user credentials
+    await page.locator('input[name="email"]').fill(email);
+    await page.locator('input[name="password"]').fill('TaskFlow123!');
+    await page.getByRole('button', { name: /^Sign In$/i }).click();
+
+    await page.waitForURL('**/dashboard', { timeout: 45000 });
     await expect(page.locator('.kpi-grid')).toBeVisible({ timeout: 25000 });
   });
 });
