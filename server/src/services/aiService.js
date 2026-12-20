@@ -7,7 +7,7 @@ const getAIStatus = () => {
     return {
       configured: true,
       provider: 'gemini',
-      model: process.env.GEMINI_MODEL?.trim() || 'gemini-3.8-flash',
+      model: process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite',
     };
   }
 
@@ -31,14 +31,28 @@ const extractJsonObject = (rawText) => {
   if (typeof rawText !== 'string' || !rawText.trim()) {
     throw new ApiError(502, 'AI provider returned an empty response');
   }
-  const stripped = rawText
-    .trim()
-    .replace(/^```(?:json)?/i, '')
-    .replace(/```$/i, '')
-    .trim();
+  let stripped = rawText.trim();
+  const fenceMatch = stripped.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  if (fenceMatch) {
+    stripped = fenceMatch[1].trim();
+  } else {
+    stripped = stripped
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/i, '')
+      .trim();
+  }
   try {
     return JSON.parse(stripped);
   } catch {
+    const firstBrace = stripped.indexOf('{');
+    const lastBrace = stripped.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      try {
+        return JSON.parse(stripped.slice(firstBrace, lastBrace + 1));
+      } catch {
+        // Fall through to ApiError
+      }
+    }
     throw new ApiError(502, 'AI provider returned malformed JSON output');
   }
 };
@@ -72,43 +86,52 @@ const callStructuredLLM = async ({ systemPrompt, userPrompt }) => {
 
     if (status.provider === 'gemini') {
       const apiKey = process.env.GEMINI_API_KEY.trim();
+      const model = status.model.replace(/^models\//, '');
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        status.model
+        model
       )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-      const buildGeminiBody = (includeThinkingConfig = true) => {
-        const generationConfig = {
+      const primaryBody = JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        generationConfig: {
           temperature: 0.3,
           maxOutputTokens: 1024,
           responseMimeType: 'application/json',
-        };
-        if (includeThinkingConfig) {
-          generationConfig.thinkingConfig = { thinkingBudget: 0 };
-        }
-        return JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-          generationConfig,
-        });
-      };
+        },
+      });
 
       let res = await fetchWithTimeout(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: buildGeminiBody(true),
+        body: primaryBody,
       });
 
       let data = await res.json().catch(() => null);
 
-      // Fallback cleanly without thinkingConfig if the model/endpoint rejects it with a 400 invalid-field error
-      if (
-        res.status === 400 &&
-        /thinking|Unknown name/i.test(data?.error?.message || '')
-      ) {
+      // Retry once with minimal payload if Gemini returns HTTP 400
+      if (res.status === 400) {
+        const minimalBody = JSON.stringify({
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  text: `${systemPrompt}\n\nRespond with valid JSON only.\n\n${userPrompt}`,
+                },
+              ],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.3,
+            maxOutputTokens: 1024,
+          },
+        });
+
         res = await fetchWithTimeout(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: buildGeminiBody(false),
+          body: minimalBody,
         });
         data = await res.json().catch(() => null);
       }
