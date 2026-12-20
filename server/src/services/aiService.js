@@ -43,31 +43,104 @@ const extractJsonObject = (rawText) => {
   }
 };
 
-const callStructuredLLM = async ({ systemPrompt, userPrompt }) => {
-  const status = getAIStatus();
-  if (!status.configured) {
-    throw new ApiError(
-      503,
-      'AI Assistant is not configured on the server. Add GEMINI_API_KEY or OPENAI_API_KEY to server environment variables.'
-    );
+const AI_TIMEOUT_MS = 25000;
+
+const fetchWithTimeout = async (url, options, timeoutMs = AI_TIMEOUT_MS) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw new ApiError(504, 'AI provider request timed out after 25 seconds');
+    }
+    throw new ApiError(502, err?.message || 'Failed to reach AI provider');
+  } finally {
+    clearTimeout(timer);
   }
+};
 
-  if (status.provider === 'gemini') {
-    const apiKey = process.env.GEMINI_API_KEY.trim();
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      status.model
-    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+const callStructuredLLM = async ({ systemPrompt, userPrompt }) => {
+  try {
+    const status = getAIStatus();
+    if (!status.configured) {
+      throw new ApiError(
+        503,
+        'AI Assistant is not configured on the server. Add GEMINI_API_KEY or OPENAI_API_KEY to server environment variables.'
+      );
+    }
 
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig: {
+    if (status.provider === 'gemini') {
+      const apiKey = process.env.GEMINI_API_KEY.trim();
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+        status.model
+      )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const buildGeminiBody = (includeThinkingConfig = true) => {
+        const generationConfig = {
           temperature: 0.3,
+          maxOutputTokens: 1024,
           responseMimeType: 'application/json',
-        },
+        };
+        if (includeThinkingConfig) {
+          generationConfig.thinkingConfig = { thinkingBudget: 0 };
+        }
+        return JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          generationConfig,
+        });
+      };
+
+      let res = await fetchWithTimeout(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: buildGeminiBody(true),
+      });
+
+      let data = await res.json().catch(() => null);
+
+      // Fallback cleanly without thinkingConfig if the model/endpoint rejects it with a 400 invalid-field error
+      if (
+        res.status === 400 &&
+        /thinking|Unknown name/i.test(data?.error?.message || '')
+      ) {
+        res = await fetchWithTimeout(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: buildGeminiBody(false),
+        });
+        data = await res.json().catch(() => null);
+      }
+
+      if (!res.ok) {
+        throw new ApiError(
+          502,
+          data?.error?.message || `Gemini API request failed (${res.status})`
+        );
+      }
+
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      return { status, parsed: extractJsonObject(text) };
+    }
+
+    // OpenAI Chat Completions
+    const apiKey = process.env.OPENAI_API_KEY.trim();
+    const res = await fetchWithTimeout('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: status.model,
+        temperature: 0.3,
+        max_tokens: 1024,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt },
+        ],
       }),
     });
 
@@ -75,43 +148,16 @@ const callStructuredLLM = async ({ systemPrompt, userPrompt }) => {
     if (!res.ok) {
       throw new ApiError(
         502,
-        data?.error?.message || `Gemini API request failed (${res.status})`
+        data?.error?.message || `OpenAI API request failed (${res.status})`
       );
     }
 
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const text = data?.choices?.[0]?.message?.content || '';
     return { status, parsed: extractJsonObject(text) };
+  } catch (err) {
+    console.error('[AI Service Error]:', err.message);
+    throw err;
   }
-
-  // OpenAI Chat Completions
-  const apiKey = process.env.OPENAI_API_KEY.trim();
-  const res = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: status.model,
-      temperature: 0.3,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt },
-      ],
-    }),
-  });
-
-  const data = await res.json().catch(() => null);
-  if (!res.ok) {
-    throw new ApiError(
-      502,
-      data?.error?.message || `OpenAI API request failed (${res.status})`
-    );
-  }
-
-  const text = data?.choices?.[0]?.message?.content || '';
-  return { status, parsed: extractJsonObject(text) };
 };
 
 const normalizeDateStr = (value) => {
