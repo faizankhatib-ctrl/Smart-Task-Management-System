@@ -446,14 +446,17 @@ function MyTasksPage() {
         />
       ) : viewMode === 'board' ? (
         /* Kanban Board View */
-        <div
-          className="kanban-board"
-          style={
-            visibleColumns.length === 1
-              ? { gridTemplateColumns: '1fr' }
-              : undefined
-          }
-        >
+        <div className="kanban-scroll-wrap">
+          <div
+            className={`kanban-board ${
+              visibleColumns.length === 1 ? 'kanban-board-single' : ''
+            }`}
+            style={
+              visibleColumns.length === 1
+                ? { gridTemplateColumns: '1fr' }
+                : undefined
+            }
+          >
           {visibleColumns.map(({ status, dotClass }) => {
             const columnTasks = tasks.filter((t) => t.status === status);
             const isDropActive = dragOverStatus === status;
@@ -687,6 +690,7 @@ function MyTasksPage() {
               </section>
             );
           })}
+          </div>
         </div>
       ) : (
         /* Compact List View */

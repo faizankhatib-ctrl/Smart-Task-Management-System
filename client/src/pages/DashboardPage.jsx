@@ -478,7 +478,7 @@ function DashboardPage() {
           </div>
 
           {/* Row 2: Upcoming Deadlines + Category Breakdown */}
-          <div className="dashboard-bento-grid" style={{ gridTemplateColumns: '1.15fr 1fr' }}>
+          <div className="dashboard-bento-grid dashboard-bento-deadlines">
             {/* Upcoming Deadlines Card */}
             <Card
               title="Upcoming Deadlines"
@@ -590,7 +590,7 @@ function DashboardPage() {
           </div>
 
           {/* Row 3: Team Performance + Recent Activity Feed */}
-          <div className="dashboard-bento-grid" style={{ gridTemplateColumns: '1fr 1.6fr' }}>
+          <div className="dashboard-bento-grid dashboard-bento-activity">
             <Card
               title="Team Performance"
               subtitle="Workspace member completion pulse"

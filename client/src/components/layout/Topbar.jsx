@@ -494,9 +494,9 @@ function Topbar({
         </button>
 
         <Link to="/add-task">
-          <Button variant="primary" size="sm">
+          <Button variant="primary" size="sm" className="topbar-new-btn">
             <Plus size={16} />
-            <span>New Task</span>
+            <span className="topbar-new-label">New Task</span>
           </Button>
         </Link>
       </div>

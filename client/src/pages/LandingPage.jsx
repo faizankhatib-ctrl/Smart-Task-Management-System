@@ -258,7 +258,9 @@ function LandingPage() {
                 </Link>
                 <Link to="/register">
                   <Button variant="primary" size="sm">
-                    <span>Get Started Free</span>
+                    <span>
+                      Get Started<span className="landing-cta-extra"> Free</span>
+                    </span>
                     <ArrowRight size={15} />
                   </Button>
                 </Link>
