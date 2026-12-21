@@ -33,7 +33,7 @@ const errorHandler = (err, _req, res, _next) => {
     statusCode = 409;
     const duplicateFields = Object.keys(err.keyValue || {});
     const fieldName = duplicateFields[0] || 'field';
-    message = `A record with this ${fieldName} already exists`;
+    message = `${fieldName} must be unique`;
     errors = duplicateFields.map((field) => ({
       field,
       message: `${field} must be unique`,

@@ -20,28 +20,7 @@ function LoginPage() {
   const [demoLoading, setDemoLoading] = useState(false);
 
   if (authLoading) {
-    const handleDemoLogin = async () => {
-    setDemoLoading(true);
-    setServerError('');
-    try {
-      await demoLogin();
-      navigate('/dashboard', { replace: true });
-    } catch (error) {
-      if (!error.response) {
-        setServerError(
-          'Cannot reach the TaskFlow API server. Please ensure the backend is running on port 5000.'
-        );
-      } else {
-        setServerError(
-          error.response?.data?.message || 'Unable to launch demo workspace.'
-        );
-      }
-    } finally {
-      setDemoLoading(false);
-    }
-  };
-
-  return (
+    return (
       <div className="spinner-fullscreen">
         <Spinner label="Checking session..." />
       </div>

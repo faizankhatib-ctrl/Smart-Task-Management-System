@@ -232,6 +232,42 @@ Open **`http://localhost:5173`**. You can also import [`docs/TaskFlow.postman_co
 
 ---
 
+## Known Limitations & Coverage Notes
+
+* **Render Free-Tier Cold Start:** On the hosted free-tier backend, the first API request after ~15 minutes of inactivity can take 30–40 seconds while the container wakes up.
+* **Stateless JWT Without Refresh Rotation:** Sessions use a single signed JWT (`JWT_EXPIRES_IN=7d`) cleared automatically on `401` responses in `client/src/services/api.js`; silent refresh-token rotation is not yet implemented.
+* **Optional SMTP Delivery:** Email verification and password reset codes fall back to returning a dev/demo code when `EMAIL_HOST` / `EMAIL_USER` / `EMAIL_PASS` are omitted in non-SMTP deployments.
+* **E2E Multi-User Edge Cases:** Playwright (`client/e2e/`) covers single-user Auth, Project/Task CRUD, Calendar/Timesheets/Analytics, Theme switching, Gemini AI Task Preview, and Mobile `390x844` responsiveness; multi-tab Socket.io live room sync and Forgot Password OTP flows are verified via backend integration checks rather than multi-context Playwright tests.
+
+---
+
+## AI Development Experience (Code0 VS Code Extension & Verification)
+
+### Task 1 — Application Understanding & Architecture Analysis (Code0)
+* **Prompt / Focus:** Traced end-to-end MERN request flow from `client/src/services/api.js` → Express routes → `authMiddleware.js` → controllers → Mongoose models, and evaluated tight couplings.
+* **Code0 Proof:** [`code0/activity-01-1.png`](./code0/activity-01-1.png) &bull; [`code0/activity-01-2.png`](./code0/activity-01-2.png)
+* **Independently Verified:** Confirmed Code0 accurately mapped `TOKEN_KEY`/`USER_KEY`, `401` cleanup, `protect` (`jwt.verify`), and `User.findById(decoded.id).select('-password')`. Caught three inaccuracies against the actual repo: `server/src/server.js` already mounts `helmet()`, strict `cors()`, `sanitizeRequest`, and `express-rate-limit` (Code0 assumed they were missing); `client/` uses Vite's `import.meta.env.VITE_API_URL` rather than CRA's `REACT_APP_API_URL`; and rejected Code0's suggestion to hardcode a fallback `JWT_SECRET`.
+
+### Task 2 — Backend API Validation & MongoDB Error Handling Audit (Code0)
+* **Prompt / Focus:** Audited `authRoutes.js`, `taskRoutes.js`, `validateMiddleware.js`, `errorMiddleware.js`, and `taskController.js` for payload validation, `CastError` / `11000` duplicate-key handling, and HTTP status consistency.
+* **Code0 Proof:** [`code0/activity-02-1.png`](./code0/activity-02-1.png) &bull; [`code0/activity-02-2.png`](./code0/activity-02-2.png)
+* **Independently Verified & Applied:** Confirmed `errorMiddleware.js` handles `SyntaxError` (`400`), `CastError` (`400`), duplicate key `11000` (`409`), `ValidationError` (`400`), and JWT errors (`401`). Corrected Code0's claim that `/login` lacked password type validation (`loginValidation` in `authRoutes.js` already checks `type: 'string'`), and applied the verified 1-line improvement in `server/src/middleware/errorMiddleware.js` aligning the top-level duplicate-key message (`${fieldName} must be unique`) with `errors[].message` (`node --check` passed).
+
+### Task 3 — Frontend Component Refactoring & Dead Code Cleanup (`LoginPage.jsx` & `MyTasksPage.jsx`)
+* **Focus:** Audited `client/src/pages/LoginPage.jsx` and `client/src/pages/MyTasksPage.jsx` for dead code, state bugs, and maintainability.
+* **Code0 Proof:** [`code0/activity-03-1.png`](./code0/activity-03-1.png) &bull; [`code0/activity-03-2.png`](./code0/activity-03-2.png) *(Code0 read both files before timing out on the free OpenRouter model limit; refactoring and build verification were completed directly).*
+* **Verified Outcome:** Removed an unreachable duplicate `handleDemoLogin` function nested inside `if (authLoading)` in `client/src/pages/LoginPage.jsx` (`-22` dead lines) while keeping UI and mobile layout unchanged (`npm run build` passed).
+
+### Task 4 — Debugging & Resilience Audit (`aiService.js` & Auth Flow)
+* **Focus:** Audited `server/src/services/aiService.js`, `server/src/middleware/authMiddleware.js`, and `client/src/context/AuthContext.jsx` for timeout edge cases, malformed AI output, and expired session handling.
+* **Verified Outcome:** Confirmed `fetchWithTimeout()` enforces a 25s `AbortController` timeout (`504 ApiError`) paired with a 30s frontend Axios timeout, Gemini HTTP `400` retries cleanly without `responseMimeType`/`systemInstruction`, `extractJsonObject()` strips markdown fences safely (`502 ApiError`), and `AuthContext` guards unmounted session restoration with `cancelled` and clears stale tokens on error (`node --check` passed).
+
+### Task 5 — E2E Coverage Review & Final Verification
+* **Focus:** Reviewed `client/e2e/` (`auth.spec.js`, `workspace.spec.js`, `ai-assistant.spec.js`, `responsive.spec.js`) and compiled documented limitations.
+* **Verified Outcome:** Confirmed all 4 critical flows (Landing/Auth + `"Back to Home"` + Register/Logout/Login, Project & Task CRUD + multi-page navigation + Dark/Light toggle, live Gemini `gemini-3.5-flash-lite` preview, and `390x844` overflow/drawer checks) pass **14 / 14 (`0` failed, `29.0s`)** via `npx playwright test`, and documented remaining multi-user/cold-start edges in **Known Limitations**.
+
+---
+
 ## Author
 
 **Faizan Khatib**  
