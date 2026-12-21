@@ -243,30 +243,15 @@ Open **`http://localhost:5173`**. You can also import [`docs/TaskFlow.postman_co
 
 ## AI Development Experience (Code0 VS Code Extension & Verification)
 
-### Task 1 — Application Understanding & Architecture Analysis (Code0)
-* **Prompt / Focus:** Traced end-to-end MERN request flow from `client/src/services/api.js` → Express routes → `authMiddleware.js` → controllers → Mongoose models, and evaluated tight couplings.
-* **Code0 Proof:** [`code0/activity-01-1.png`](./code0/activity-01-1.png) &bull; [`code0/activity-01-2.png`](./code0/activity-01-2.png)
-* **Independently Verified:** Confirmed Code0 accurately mapped `TOKEN_KEY`/`USER_KEY`, `401` cleanup, `protect` (`jwt.verify`), and `User.findById(decoded.id).select('-password')`. Caught three inaccuracies against the actual repo: `server/src/server.js` already mounts `helmet()`, strict `cors()`, `sanitizeRequest`, and `express-rate-limit` (Code0 assumed they were missing); `client/` uses Vite's `import.meta.env.VITE_API_URL` rather than CRA's `REACT_APP_API_URL`; and rejected Code0's suggestion to hardcode a fallback `JWT_SECRET`.
+> **Full Step-by-Step Documentation & Proof:** Read the complete 7-part evaluator log for all 5 activities with verbatim prompts, independent verifications, fixes applied, test results, and screenshots in **[Detailed Step-by-Step Code0 Activity Log](./code0/README.md)**.
 
-### Task 2 — Backend API Validation & MongoDB Error Handling Audit (Code0)
-* **Prompt / Focus:** Audited `authRoutes.js`, `taskRoutes.js`, `validateMiddleware.js`, `errorMiddleware.js`, and `taskController.js` for payload validation, `CastError` / `11000` duplicate-key handling, and HTTP status consistency.
-* **Code0 Proof:** [`code0/activity-02-1.png`](./code0/activity-02-1.png) &bull; [`code0/activity-02-2.png`](./code0/activity-02-2.png)
-* **Independently Verified & Applied:** Confirmed `errorMiddleware.js` handles `SyntaxError` (`400`), `CastError` (`400`), duplicate key `11000` (`409`), `ValidationError` (`400`), and JWT errors (`401`). Corrected Code0's claim that `/login` lacked password type validation (`loginValidation` in `authRoutes.js` already checks `type: 'string'`), and applied the verified 1-line improvement in `server/src/middleware/errorMiddleware.js` aligning the top-level duplicate-key message (`${fieldName} must be unique`) with `errors[].message` (`node --check` passed).
-
-### Task 3 — Frontend Component Refactoring & Dead Code Cleanup (`LoginPage.jsx` & `MyTasksPage.jsx`)
-* **Focus:** Audited `client/src/pages/LoginPage.jsx` and `client/src/pages/MyTasksPage.jsx` for dead code, state bugs, and maintainability.
-* **Code0 Proof:** [`code0/activity-03-1.png`](./code0/activity-03-1.png) &bull; [`code0/activity-03-2.png`](./code0/activity-03-2.png) *(Code0 read both files before timing out on the free OpenRouter model limit; refactoring and build verification were completed directly).*
-* **Verified Outcome:** Removed an unreachable duplicate `handleDemoLogin` function nested inside `if (authLoading)` in `client/src/pages/LoginPage.jsx` (`-22` dead lines) while keeping UI and mobile layout unchanged (`npm run build` passed).
-
-### Task 4 — Debugging & Resilience Audit (Code0)
-* **Prompt / Focus:** Audited `server/src/services/aiService.js` and `server/src/middleware/authMiddleware.js` for runtime bugs, timeout edge cases, malformed AI JSON output, and JWT validation errors.
-* **Code0 Proof:** [`code0/activity-04-1.png`](./code0/activity-04-1.png) &bull; [`code0/activity-04-2.png`](./code0/activity-04-2.png)
-* **Independently Verified:** Confirmed `fetchWithTimeout()` enforces a 25s `AbortController` timeout (`504`) paired with a 30s Axios client timeout, Gemini HTTP `400` triggers a single minimal-payload retry (`502` on repeat failure), `extractJsonObject()` strips fences/recovers braces (`502` on malformed JSON), missing API keys return `503`, and `protect` cleanly throws `401` (missing/malformed/deleted-user) or `500` (missing `JWT_SECRET`), while `AuthContext` clears stale sessions on error.
-
-### Task 5 — E2E Coverage Review & Known Limitations (Code0)
-* **Prompt / Focus:** Reviewed `client/e2e/` (`auth.spec.js`, `workspace.spec.js`, `ai-assistant.spec.js`, `responsive.spec.js`) for covered workflows, missing negative edge cases, and README Known Limitations.
-* **Code0 Proof:** [`code0/activity-05-1.png`](./code0/activity-05-1.png) &bull; [`code0/activity-05-2.png`](./code0/activity-05-2.png)
-* **Independently Verified:** Cross-checked Code0's coverage matrix against `npx playwright test` (**14 / 14 passed in 29.0s**) and incorporated Code0's identified gaps (negative login/form-validation/AI-prompt specs, demo-workspace dependency fallback, and single mobile viewport check) into **Known Limitations & Coverage Notes**.
+| Activity | Scope & Target Files | Verified Outcome | Proof |
+| :--- | :--- | :--- | :--- |
+| **1. Architecture Analysis** | `api.js` → Express → `authMiddleware.js` → Models | Verified MERN request trace; caught false positives on existing `helmet`/`cors`/`rateLimit` & Vite `VITE_API_URL`, rejected fallback `JWT_SECRET` | [`code0/activity-01-1.png`](./code0/activity-01-1.png), [`-2`](./code0/activity-01-2.png) |
+| **2. Backend Validation & Errors** | `authRoutes.js`, `taskRoutes.js`, `errorMiddleware.js` | Confirmed `CastError`/`ValidationError`/`11000` guards; aligned top-level `409` message (`${fieldName} must be unique`) | [`code0/activity-02-1.png`](./code0/activity-02-1.png), [`-2`](./code0/activity-02-2.png) |
+| **3. Frontend Refactoring** | `MyTasksPage.jsx`, `LoginPage.jsx` | Code0 inspected files before free-model timeout; manually removed dead duplicate `handleDemoLogin` in `LoginPage.jsx` (`npm run build` passed) | [`code0/activity-03-1.png`](./code0/activity-03-1.png), [`-2`](./code0/activity-03-2.png) |
+| **4. Debugging & Resilience** | `aiService.js`, `authMiddleware.js` | Confirmed `25s` timeout (`504`), Gemini `400` minimal retry, `502` JSON guard, `401`/`500` JWT handling, and Render cold-start recovery | [`code0/activity-04-1.png`](./code0/activity-04-1.png), [`-2`](./code0/activity-04-2.png) |
+| **5. E2E Review & Limitations** | `client/e2e/*.spec.js` | Reviewed `14/14` passing Playwright suite and documented negative edge cases & Known Limitations | [`code0/activity-05-1.png`](./code0/activity-05-1.png), [`-2`](./code0/activity-05-2.png) |
 
 ---
 
