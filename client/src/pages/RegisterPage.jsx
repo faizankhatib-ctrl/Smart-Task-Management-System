@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, ArrowRight, Zap } from 'lucide-react';
 import { Button, Input, Spinner } from '../components/common';
 import AuthBrandPane from '../components/layout/AuthBrandPane';
 import { useAuth } from '../context/AuthContext';
+import { getApiErrorMessage } from '../services/api';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -20,6 +21,26 @@ function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [wakingServer, setWakingServer] = useState(false);
+
+  useEffect(() => {
+    const handleWaking = (event) => {
+      setWakingServer(Boolean(event.detail?.active));
+    };
+    window.addEventListener('taskflow:server-waking', handleWaking);
+    return () => {
+      window.removeEventListener('taskflow:server-waking', handleWaking);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!submitting) {
+      setWakingServer(false);
+      return undefined;
+    }
+    const timer = setTimeout(() => setWakingServer(true), 2500);
+    return () => clearTimeout(timer);
+  }, [submitting]);
 
   if (authLoading) {
     return (
@@ -92,16 +113,12 @@ function RegisterPage() {
       });
       navigate('/dashboard', { replace: true });
     } catch (error) {
-      if (!error.response) {
-        setServerError(
-          'Cannot reach the TaskFlow API server. Please ensure the backend is running on port 5000.'
-        );
-      } else {
-        setServerError(
-          error.response?.data?.message ||
-            'Registration failed. Please verify your details and try again.'
-        );
-      }
+      setServerError(
+        getApiErrorMessage(
+          error,
+          'Registration failed. Please verify your details and try again.'
+        )
+      );
     } finally {
       setSubmitting(false);
     }
@@ -137,6 +154,12 @@ function RegisterPage() {
             <div className="alert-banner alert-error" role="alert">
               <AlertCircle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
               <span>{serverError}</span>
+            </div>
+          )}
+
+          {submitting && wakingServer && (
+            <div className="alert-banner alert-success" role="status">
+              <span>Waking up server, please wait... (first load can take 20–30s)</span>
             </div>
           )}
 
@@ -197,7 +220,13 @@ function RegisterPage() {
               loading={submitting}
               style={{ marginTop: '0.5rem' }}
             >
-              <span>{submitting ? 'Creating account...' : 'Create Account'}</span>
+              <span>
+                {submitting
+                  ? wakingServer
+                    ? 'Waking up server, please wait...'
+                    : 'Connecting to server...'
+                  : 'Create Account'}
+              </span>
               {!submitting && <ArrowRight size={17} />}
             </Button>
           </form>

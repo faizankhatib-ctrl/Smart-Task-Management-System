@@ -8,23 +8,16 @@ import {
 } from 'react';
 import { io } from 'socket.io-client';
 import { useAuth } from './AuthContext';
+import { resolveApiBaseUrl } from '../services/api';
 
 const SocketContext = createContext(null);
 
 const resolveSocketBaseUrl = () => {
-  const apiUrl = import.meta.env.VITE_API_URL || '';
-  if (apiUrl.startsWith('http://') || apiUrl.startsWith('https://')) {
-    return apiUrl.replace(/\/api\/?$/, '');
+  const baseUrl = resolveApiBaseUrl();
+  if (baseUrl.startsWith('http://') || baseUrl.startsWith('https://')) {
+    return baseUrl.replace(/\/api\/?$/, '');
   }
-  // In local Vite dev mode, proxy handles /api, while Socket.io connects directly to :5000
-  if (
-    typeof window !== 'undefined' &&
-    window.location.hostname === 'localhost' &&
-    window.location.port === '5173'
-  ) {
-    return 'http://localhost:5000';
-  }
-  return typeof window !== 'undefined' ? window.location.origin : '';
+  return import.meta.env.DEV ? 'http://localhost:5000' : '';
 };
 
 export function SocketProvider({ children }) {

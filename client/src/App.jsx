@@ -1,5 +1,6 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { wakeUpServer } from './services/api';
 import { AuthProvider } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
 import { ToastProvider } from './context/ToastContext';
@@ -25,6 +26,10 @@ const AIAssistantPage = lazy(() => import('./pages/AIAssistantPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 
 function App() {
+  useEffect(() => {
+    wakeUpServer();
+  }, []);
+
   return (
     <ThemeProvider>
       <ToastProvider>

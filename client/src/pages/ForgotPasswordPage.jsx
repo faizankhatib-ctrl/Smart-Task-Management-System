@@ -12,6 +12,7 @@ import { Button, Input, Spinner } from '../components/common';
 import AuthBrandPane from '../components/layout/AuthBrandPane';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { getApiErrorMessage } from '../services/api';
 import { forgotPassword, resetPassword } from '../services/authService';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -68,15 +69,9 @@ function ForgotPasswordPage() {
       setStep(2);
       toast.success('Reset code generated. Check below to continue.');
     } catch (error) {
-      if (!error.response) {
-        setServerError(
-          'Cannot reach the TaskFlow API server. Please ensure the backend is running on port 5000.'
-        );
-      } else {
-        setServerError(
-          error.response?.data?.message || 'Unable to generate reset code.'
-        );
-      }
+      setServerError(
+        getApiErrorMessage(error, 'Unable to generate reset code.')
+      );
     } finally {
       setSubmitting(false);
     }
@@ -120,15 +115,7 @@ function ForgotPasswordPage() {
       toast.success(data.message || 'Password reset successfully');
       navigate('/login', { replace: true });
     } catch (error) {
-      if (!error.response) {
-        setServerError(
-          'Cannot reach the TaskFlow API server. Please ensure the backend is running on port 5000.'
-        );
-      } else {
-        setServerError(
-          error.response?.data?.message || 'Failed to reset password.'
-        );
-      }
+      setServerError(getApiErrorMessage(error, 'Failed to reset password.'));
     } finally {
       setSubmitting(false);
     }
